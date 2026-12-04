@@ -524,3 +524,52 @@ def test_import_trajectories_files_slices_and_replay(tmp_path):
     calls, sessions, info = to_calls([t for t in trajs if t.harness == "OpenCode" and t.task == "t1"], table, gen_s=1.0)
     assert len(sessions) == 4 and info["dropped_non_environment_tools"].get("todowrite") == 4
     assert summarize(simulate(calls, PRESETS["parallel"]))["per_call_hit_rate"] > 0
+
+
+def test_roller_like_layout_runs_dedup_and_names():
+    """Run number embedded in the task name; the same attempt stored as chat export AND Pi session."""
+    from parallel_tvcache.replay.trajectories import canon, dedup, normalize
+
+    def chat(run):
+        r = _openai_traj()
+        return dict(r, task_id=f"01_Flow_task_6_calendar__run_0{run}", run_id="deepseek-kimi-k3.1-pro",
+                    model="kimi-k3.1-pro", harness="deepseek")
+
+    def pi(run):
+        msgs = [{"type": "message", "message": {"role": "assistant", "content": [
+            {"type": "toolCall", "id": "1", "name": "read", "arguments": {"filePath": "/a.py"}},
+            {"type": "toolCall", "id": "2", "name": "grep", "arguments": {"pattern": "foo"}}]}},
+            {"type": "message", "message": {"role": "toolResult", "toolCallId": "1"}},
+            {"type": "message", "message": {"role": "assistant", "content": [
+                {"type": "toolCall", "id": "3", "name": "bash", "arguments": {"command": "pytest"}}]}},
+            {"type": "message", "message": {"role": "toolResult", "toolCallId": "3"}},
+            {"type": "message", "message": {"role": "assistant", "content": [
+                {"type": "toolCall", "id": "4", "name": "read_image", "arguments": {"path": "x.png"}}]}}]
+        return {"task_id": f"01_Flow_task_6_calendar__run_0{run}", "run_id": "deepseek-kimi-k3.1-pro",
+                "model": "kimi-k3.1-pro", "harness": "deepseek", "trajectory": msgs}
+
+    trajs = [normalize(r, f"f{i}") for i, r in enumerate([chat(1), chat(2), pi(1), pi(2), pi(3)])]
+    assert {t.task for t in trajs} == {"01_Flow_task_6_calendar"} and {t.run for t in trajs} == {"01", "02", "03"}
+    kept, info = dedup(trajs)
+    assert len(kept) == 3 and sum(info["duplicates_dropped"].values()) == 2
+    assert canon("kimi k3.1 pro") in canon("vllm/roller-kimi-k3.1-pro-dflash5")
+
+
+def test_claude_code_result_between_blocks_of_one_response():
+    from parallel_tvcache.replay.trajectories import extract_turns, map_tool
+
+    lines = [
+        {"type": "assistant", "message": {"id": "m1", "role": "assistant", "content": [{"type": "tool_use", "id": "a", "name": "Read", "input": {"file_path": "x"}}]}},
+        {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "a"}]}},
+        {"type": "assistant", "message": {"id": "m1", "role": "assistant", "content": [{"type": "tool_use", "id": "b", "name": "Bash", "input": {"command": "ls"}}]}},
+        {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "b"}]}},
+        {"type": "assistant", "message": {"id": "m2", "role": "assistant", "content": [{"type": "tool_use", "id": "c", "name": "Bash", "input": {"command": "pwd"}}]}},
+    ]
+    turns, n_resp, _, _ = extract_turns(lines)
+    assert [len(t) for t in turns] == [2, 1] and n_resp == 2
+    assert map_tool("TaskCreate", {}) is None and map_tool("read_image", {})[0] == "read"
+    assert map_tool("process", {})[0] == "process"  # interactive: kept, state-changing
+    codex = [{"type": "turn_context", "payload": {"model": "kimi-k3"}},
+             {"type": "response_item", "payload": {"type": "function_call", "call_id": "1", "name": "exec_command", "arguments": json.dumps({"cmd": "ls"})}}]
+    turns, _, fmt, model = extract_turns(codex)
+    assert model == "kimi-k3" and map_tool("exec_command", {"cmd": "ls"}) == ("bash", {"command": "ls"})

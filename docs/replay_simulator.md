@@ -138,7 +138,7 @@ INPUT=$PSCRATCH/data/roller HARNESS="deepseek" MODEL="kimi k3.1 pro" LABEL=wildc
     bash scripts/replay/run_trajectory_replay.sh
 ```
 
-Check the `--inspect` table before importing. If task, run, model or harness show `?`, or every file comes out as its own task, name the fields (`FIELDS="task=instance_id run=rollout_idx"`) or take them from the path (`PATH_REGEX='(?P<harness>[^/]+)/(?P<model>[^/]+)/(?P<task>[^/]+)/run(?P<run>\d+)'`). Both are accepted by the importer and the runner.
+Check the `--inspect` table before importing (`--inspect --files` also shows, per folder, which records parsed and the keys of those that didn't). Names match regardless of case and separators (`"kimi k3.1 pro"` matches `vllm/roller-kimi-k3.1-pro-dflash5`). An attempt number inside the task name (`…__run_01`) becomes the run. If the same attempt is stored twice (e.g. a chat export and the raw session), only the copy with the most calls is kept, because duplicates would be perfect cache hits; the table header reports how many were dropped. If task, run, model or harness show `?`, or every file comes out as its own task, name the fields (`FIELDS="task=instance_id run=rollout_idx"`) or take them from the path (`PATH_REGEX='(?P<harness>[^/]+)/(?P<model>[^/]+)/(?P<task>[^/]+)/run(?P<run>\d+)'`). Both are accepted by the importer and the runner.
 
 | Dataset | Use | Slices | Notes |
 | --- | --- | --- | --- |

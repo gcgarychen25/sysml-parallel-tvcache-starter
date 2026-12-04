@@ -36,7 +36,10 @@ sys.path.insert(0, str(_ROOT))
 from parallel_tvcache.replay.calls import characterize, write_jsonl  # noqa: E402
 from parallel_tvcache.replay.report import characterization_md, pct  # noqa: E402
 from parallel_tvcache.replay.trajectories import (  # noqa: E402
+    _STATEFUL_KNOWN,
     _norm_name,
+    canon,
+    dedup,
     iter_records,
     map_tool,
     normalize,
@@ -56,13 +59,34 @@ def _fields(specs: list[str]) -> dict[str, str]:
 
 
 def _match(value: str, want: str | None) -> bool:
-    return want is None or want.lower() in (value or "").lower()
+    """Case- and separator-insensitive substring: 'kimi k3.1 pro' matches 'vllm/roller-kimi-k3.1-pro-dflash5'."""
+    return want is None or canon(want) in canon(value)
+
+
+def _group(src: str, inputs: list[Path]) -> str:
+    """Where a record came from, for --files: first two path parts below the input + extension."""
+    path = src.split("#")[0]
+    inner = path.split("!", 1)
+    base = inner[0]
+    for root in inputs:
+        r = str(root)
+        if base.startswith(r):
+            base = base[len(r):].lstrip("/")
+            break
+    parts = [x for x in base.split("/") if x]
+    head = "/".join(parts[:2]) if len(parts) > 2 else "/".join(parts[:-1]) or "."
+    ext = Path(parts[-1]).suffix if parts else ""
+    if len(inner) > 1:
+        head += f" (zip: {Path(inner[1]).suffix})"
+    return f"{head}/*{ext}"
 
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("inputs", nargs="+", type=Path, help="files or directories (.json, .jsonl, .parquet, .zip)")
     p.add_argument("--inspect", action="store_true", help="list slices and parsing diagnostics; write nothing else")
+    p.add_argument("--files", action="store_true", help="with --inspect: per folder/extension, how records parsed")
+    p.add_argument("--keep-duplicates", action="store_true", help="do not drop repeated (harness, model, task, run)")
     p.add_argument("--harness", help="keep trajectories whose harness contains this text (case-insensitive)")
     p.add_argument("--model", help="keep trajectories whose model contains this text (case-insensitive)")
     p.add_argument("--field", action="append", default=[], help="task|run|model|harness|reward|messages=<field>")
@@ -79,11 +103,22 @@ def main() -> int:
     fields = _fields(args.field)
     trajs, empty, unparsed = [], 0, 0
     raw_names = collections.Counter()
+    files: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    file_keys: dict[str, str] = {}
     for rec, src in iter_records(args.inputs):
         tr = normalize(rec, src, fields, args.path_regex, args.include_sidechains)
+        grp = _group(src, args.inputs) if args.files else ""
         if tr is None:
             unparsed += 1
+            if args.files:
+                files[grp]["no message list"] += 1
+                if grp not in file_keys:
+                    keys = list(rec.keys())[:12] if isinstance(rec, dict) else type(rec).__name__
+                    file_keys[grp] = f"{src.split('#')[0][-90:]} keys={keys}"
             continue
+        if args.files:
+            files[grp][f"parsed:{tr.fmt}"] += 1
+            file_keys.setdefault(grp, f"{src.split('#')[0][-90:]}")
         if not tr.turns:
             empty += 1
             continue
@@ -98,13 +133,27 @@ def main() -> int:
               f"without tool calls: {empty}). Try --inspect, --field messages=<field> or --path-regex.", file=sys.stderr)
         return 1
 
+    dup_info = {}
+    if not args.keep_duplicates:
+        trajs, dup_info = dedup(trajs)
     summary = slice_summary(trajs)
     unknown = {n: c for n, c in raw_names.most_common() if (m := map_tool(n, {})) is not None and m[0] == n
-               and _norm_name(n) not in ("bash", "read", "edit", "write", "grep", "find", "ls")}
+               and _norm_name(n) not in ("bash", "read", "edit", "write", "grep", "find", "ls", *_STATEFUL_KNOWN)}
+    stateful = {n: c for n, c in raw_names.most_common() if _norm_name(n) in _STATEFUL_KNOWN}
     dropped = {n: c for n, c in raw_names.most_common() if map_tool(n, {}) is None}
     if args.inspect:
         print(f"{len(trajs)} trajectories with tool calls · {empty} without tool calls (e.g. timed out / errored) · "
-              f"{unparsed} records without a message list\n")
+              f"{unparsed} records without a message list")
+        if dup_info:
+            print(f"duplicates dropped (same harness/model/task/run, kept the copy with most calls): "
+                  f"{dup_info['duplicates_dropped'] or 'none'} · identical attempts still within a task: "
+                  f"{dup_info['identical_attempts_remaining']}")
+        print()
+        if args.files:
+            print("| Records from | Count by outcome | Example file / keys |\n| --- | --- | --- |")
+            for grp, cnt in sorted(files.items(), key=lambda kv: -sum(kv[1].values())):
+                print(f"| `{grp}` | {dict(cnt)} | {file_keys.get(grp, '')} |")
+            print()
         print("| Harness | Model | Trajectories | Tasks | Tasks with ≥2 runs | Max runs/task | Tool turns | "
               "Multi-call turns | Rate (of tool turns) | Rate (of responses) | Max calls/turn | Formats |")
         print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
@@ -115,6 +164,7 @@ def main() -> int:
                   f"{r['max_calls_per_turn']} | {r['formats']} |")
         print("\nTool names (raw, top 25):", dict(raw_names.most_common(25)))
         print("Unrecognised → kept as state-changing:", unknown or "none")
+        print("Interactive-process tools (kept as state-changing, never cacheable):", stateful or "none")
         print("Dropped as non-environment (planning / sub-agent):", dropped or "none")
         ex = next((t for t in trajs for turn in t.turns if len(turn) > 1), trajs[0])
         turn = next((x for x in ex.turns if len(x) > 1), ex.turns[0])
@@ -141,7 +191,7 @@ def main() -> int:
     write_jsonl(args.out / "calls.jsonl", calls)
     write_jsonl(args.out / "sessions.jsonl", sessions)
     meta = {
-        "label": args.label or args.out.name, "sources": [str(x) for x in args.inputs],
+        "label": args.label or args.out.name, "sources": [str(x) for x in args.inputs], "dedup": dup_info,
         "filter": {"harness": args.harness, "model": args.model, "min_runs": args.min_runs},
         "trajectories": len(trajs), "tasks": len(keep_set), "calls": len(calls),
         "timing": "synthetic (borrowed latencies)", "latency_table": str(args.latency_table),

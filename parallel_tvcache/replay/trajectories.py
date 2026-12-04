@@ -38,12 +38,14 @@ from parallel_tvcache.replay.public import plain
 # ----------------------------------------------------------------- tool mapping
 
 _READ = {"read", "read_file", "readfile", "view", "view_file", "cat", "open_file", "file_read", "fs_read",
-         "notebookread", "read_many_files", "readmanyfiles", "get_file", "read_text_file"}
+         "notebookread", "read_many_files", "readmanyfiles", "get_file", "read_text_file",
+         "read_image", "view_image", "image", "skill"}  # image viewers read a file; Skill loads a skill's instructions
 _GREP = {"grep", "search", "search_file_content", "rg", "ripgrep", "code_search", "codesearch", "find_in_files",
          "search_files", "grep_search"}
 _FIND = {"glob", "find", "find_files", "file_search", "list_files_recursive"}
 _LS = {"ls", "list", "list_directory", "list_dir", "listdir", "list_files"}
-_WEB = {"webfetch", "web_fetch", "websearch", "web_search", "fetch", "google_web_search", "browse", "http_get"}
+_WEB = {"webfetch", "web_fetch", "websearch", "web_search", "fetch", "google_web_search", "browse", "http_get",
+        "memory_search"}
 _BASH = {"bash", "shell", "execute_bash", "run_command", "terminal", "exec_command", "run_shell_command",
          "execute_command", "cmd", "local_shell", "container.exec", "shell_command", "run_terminal_cmd",
          "bash_command", "exec", "command", "run"}
@@ -53,7 +55,11 @@ _WRITE = {"write", "write_file", "create_file", "create", "writefile", "write_to
 _EDITOR = {"str_replace_editor", "file_editor", "str_replace_based_edit_tool", "text_editor"}
 _SKIP = {"todowrite", "todoread", "todo_write", "todo_read", "update_plan", "think", "finish", "submit",
          "task_complete", "exit_plan_mode", "exitplanmode", "task", "agent", "subagent", "dispatch_agent",
-         "ask_user", "askuserquestion", "notify", "plan", "attempt_completion", "save_memory", "memory"}
+         "ask_user", "askuserquestion", "notify", "plan", "attempt_completion", "save_memory", "memory",
+         "taskcreate", "taskupdate", "tasklist", "taskget", "session_status"}  # Claude Code task list = planning
+# Interactive-process tools: results depend on timing, never cacheable. Kept as state-changing, not "unknown".
+_STATEFUL_KNOWN = {"process", "write_stdin", "job_output", "job_kill", "taskstop", "taskoutput", "bashoutput",
+                   "killshell", "killbash", "kill_shell"}
 
 
 def _norm_name(name: str) -> str:
@@ -99,7 +105,7 @@ def map_tool(name: str, args: dict[str, Any]) -> tuple[str, dict[str, Any]] | No
         return "edit", args
     if n in _WRITE:
         return "write", args
-    return name, args  # unknown: kept, treated as state-changing
+    return name, args  # unknown (or _STATEFUL_KNOWN): kept, treated as state-changing
 
 
 # ----------------------------------------------------------------- reading files
@@ -182,6 +188,7 @@ _RUN_KEYS = ("run_id", "trial", "trial_id", "trial_name", "trajectory_id", "roll
              "run", "run_index", "sample_idx", "seed", "episode", "session_id", "sessionId", "uuid")
 _MODEL_KEYS = ("model", "model_name", "agent_model", "llm", "policy_model", "model_id")
 _HARNESS_KEYS = ("harness", "agent", "agent_name", "scaffold", "framework", "agent_framework", "system")
+_RUN_SUFFIX = re.compile(r"^(?P<task>.+?)[_\-.]{1,2}(?:run|trial|attempt|rollout|sample)[_\-]?(?P<run>\d+)$", re.I)
 _REWARD_KEYS = ("reward", "score", "resolved", "success", "passed", "is_correct", "correct", "pass")
 
 
@@ -249,6 +256,7 @@ def extract_turns(msgs: list[dict], include_sidechains: bool = False) -> tuple[l
     model = ""
     n_resp = 0
     last_resp = object()
+    seen_resp: set = set()
     for i, m in enumerate(msgs):
         if not isinstance(m, dict):
             continue
@@ -271,6 +279,9 @@ def extract_turns(msgs: list[dict], include_sidechains: bool = False) -> tuple[l
         t = m.get("type") if not inner else None
         payload = m.get("payload") if isinstance(m.get("payload"), dict) else m
         pt = payload.get("type")
+        if m.get("type") in ("turn_context", "session_meta") and isinstance(m.get("payload"), dict):
+            model = model or str(m["payload"].get("model") or "")
+            continue
         if pt in ("function_call", "custom_tool_call", "local_shell_call"):
             fmt = "responses"
             args = payload.get("arguments", payload.get("input", payload.get("action")))
@@ -306,8 +317,12 @@ def extract_turns(msgs: list[dict], include_sidechains: bool = False) -> tuple[l
                         fmt = "pi"
                         calls.append((str(b.get("id", "")), str(b.get("name", "")), _parse_args(b.get("arguments"))))
             resp_id = msg.get("id") if inner else None  # Claude Code: one line per content block, shared message.id
-            if resp_id is None or resp_id != last_resp:
+            if resp_id is not None:
+                resp_id = f"cc:{resp_id}"
+            if resp_id is None or (resp_id != last_resp and resp_id not in seen_resp):
                 n_resp += 1
+            if resp_id is not None:
+                seen_resp.add(resp_id)
             if calls:
                 for c in calls:
                     events.append(("call", resp_id if resp_id is not None else f"m{i}", c))
@@ -330,16 +345,24 @@ def extract_turns(msgs: list[dict], include_sidechains: bool = False) -> tuple[l
     turns: list[list[tuple[str, str, dict]]] = []
     cur: list = []
     cur_resp = None
+    last_resp = None
     for ev in events:
         if ev[0] == "call":
+            # Claude Code may log a tool result between two tool_use blocks of the SAME response:
+            # those calls were still issued together, so they rejoin the response's turn.
+            if not cur and turns and isinstance(ev[1], str) and ev[1].startswith("cc:") and ev[1] == last_resp:
+                turns[-1].append(ev[2])
+                continue
             if cur and cur_resp is not None and ev[1] != cur_resp:
                 turns.append(cur)
+                last_resp = cur_resp
                 cur = []
             cur.append(ev[2])
             cur_resp = ev[1]
         else:
             if cur:
                 turns.append(cur)
+                last_resp = cur_resp
                 cur = []
             cur_resp = None
     if cur:
@@ -379,6 +402,15 @@ def normalize(rec: Any, source: str, fields: dict[str, str] | None = None, path_
     model = g.get("model") or pick("model", _MODEL_KEYS) or agent.get("model_name") or model_in_msgs or ""
     harness = g.get("harness") or pick("harness", _HARNESS_KEYS) or agent.get("name") or ""
     reward = pick("reward", _REWARD_KEYS)
+    if not harness:
+        harness = {"claude_code": "claude-code", "responses": "codex"}.get(fmt, "")
+    # "…task_6_calendar__run_01": the attempt number is part of the task name
+    if not g.get("task") and not fields.get("task"):
+        mm = _RUN_SUFFIX.match(str(task))
+        if mm:
+            task = mm.group("task")
+            if not g.get("run") and not fields.get("run"):
+                run = mm.group("run")
     try:
         reward = None if reward is None else float(reward)
     except (TypeError, ValueError):
@@ -446,6 +478,38 @@ def to_calls(trajs: list[Traj], table: dict[str, Any], gen_s: float | None = Non
     info = {"latency_sources": dict(srcs), "unknown_tools_kept_as_state_changing": dict(unknown.most_common(20)),
             "dropped_non_environment_tools": dict(skipped.most_common(20))}
     return calls, sessions, info
+
+
+def canon(s: str) -> str:
+    """Case/separator-insensitive name: 'Kimi K3.1 Pro' == 'kimi-k3.1-pro' == 'kimi_k3.1_pro'."""
+    return re.sub(r"[\s_\-]+", " ", (s or "").lower()).strip()
+
+
+def dedup(trajs: list[Traj]) -> tuple[list[Traj], dict[str, Any]]:
+    """One trajectory per (harness, model, task, run).
+
+    Some datasets store the same attempt twice (e.g. a chat-message export and the raw
+    session). Duplicates would be perfect cache hits, so keep only the copy with the most
+    tool calls. Also flags near-identical attempts within a task (same call multiset).
+    """
+    best: dict[tuple, Traj] = {}
+    dropped = collections.Counter()
+    for t in trajs:
+        k = (canon(t.harness), canon(t.model), t.task, t.run)
+        n = sum(len(x) for x in t.turns)
+        if k in best:
+            keep, drop = (t, best[k]) if n > sum(len(x) for x in best[k].turns) else (best[k], t)
+            best[k] = keep
+            dropped[drop.fmt] += 1
+        else:
+            best[k] = t
+    out = list(best.values())
+    sig: dict[tuple, collections.Counter] = collections.defaultdict(collections.Counter)
+    for t in out:
+        calls = tuple(sorted(call_key(*map_tool(n, a) or (n, a)) for turn in t.turns for _, n, a in turn))
+        sig[(canon(t.harness), canon(t.model), t.task)][hash(calls)] += 1
+    identical = sum(c - 1 for v in sig.values() for c in v.values() if c > 1)
+    return out, {"duplicates_dropped": dict(dropped), "identical_attempts_remaining": identical}
 
 
 # ----------------------------------------------------------------- slice summary
