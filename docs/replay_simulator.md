@@ -41,9 +41,6 @@ python scripts/replay/latency_regime.py --profile tmax8-mac \
     --workload DeepSWE-A0=results/replay/A0 --cache-run results/replay/tmax8-desA \
     --metrics results/characterization/tmax-qwen38-27b-easy8-tvcache-seq-t100-xh/tvcache-metrics.jsonl \
     --out results/replay/regime
-
-# 5. larger models (TA request): Terminal-Bench 2.0 trajectories, harnesses with parallel tool calls
-CACHE_RUN=results/replay/tmax8-desA bash scripts/replay/run_tbench_replay.sh
 ```
 
 Steps 1–2 come first. Once Table 1 and the live hit counts reproduce, the later numbers can be trusted.
@@ -117,42 +114,13 @@ Assuming emitted order instead overestimates by 30–40% (30 and 34 hits), which
 5. **Arrival order is modeled as random** for the Exp B/C presets (validated above).
 4. **Public traces** have no timings. Their latencies are borrowed by command class from your runs, so their time saved is an estimate. Their hit rates are exact.
 
-## Larger-model replay (TA request): Terminal-Bench 2.0 trajectories
+## Larger-model replay (TA request): public traces checked and dropped
 
-`yoonholee/terminalbench-trajectories` holds 52,104 Terminal-Bench 2.0 trials scraped from the public leaderboard: 89 tasks, 26 harnesses, 49 models, typically 5 trials per (task, harness). Unlike OpenHands, several of its harnesses issue native parallel tool calls (Codex, Claude Code, Gemini CLI, Factory Droid), each with several models, so it gives both cross-trial reuse and a capability curve within one harness. Terminus-2 is skipped for replay: its "batches" are keystrokes typed one after another into a single terminal, not independent concurrent calls.
+The parallel design needs turns in which the model issues several concurrent tool calls. Two public trace sets were checked; neither has them in usable form, so neither is used as evidence for the parallel design:
 
-```bash
-# NERSC login node (first run downloads the parquet files to $PSCRATCH/hf/terminalbench-trajectories)
-module load python
-pip install --user huggingface_hub pyarrow
-unzip -o artifacts/tmax8-matched-traces-none-seq-desA.zip -d . && unzip -o artifacts/expA-traces-A0-A2.zip -d .
-CACHE_RUN=results/replay/tmax8-desA bash scripts/replay/run_tbench_replay.sh
-```
+- **Terminal-Bench 2.0 trajectories** (`yoonholee/terminalbench-trajectories`, 52k trials). Claude Code and Codex are stored with one tool call per step (0% multi-call), so their parallel responses were flattened. The multi-call steps that do exist are Terminus keystroke batches, typed one after another into one terminal with one output per batch, so there is no concurrent race to test. Judy's and some Gemini CLI multi-call steps lost their arguments. The dataset also has no per-call timing, so it could never show time saved by straggler handling or coalescing. The importer was removed.
 
-| Step | What happens | Output |
-| --- | --- | --- |
-| 0 | Extract our own runs under `jobs/` (TMax-8, DeepSWE A0–A2) and build the latency table | `results/replay/latency_table.json` |
-| 1 | **Inspect** every harness: share of steps with >1 tool call (with and without planning/todo tools), tool names and how they map, trials per task, pass rate per model | `results/replay/tbench/inspect.md` |
-| 2 | Import `AGENTS` (default `codex,claude-code,gemini-cli,Factory Droid`): one workload per (harness, model), tasks with ≥2 trials | `results/replay/tbench/<harness>__<model>/` |
-| 3 | Capability curve: for every model, multi-call share and, per cache design, per-call hit rate, hit rate on multi-call turns and tool-wait saved | `results/replay/tbench/curve/curve.md`, `fig_capability_*.png` |
-| 4 | Full replay + ablations for the strongest model of each harness; regime map next to our workloads | `…/<harness>__<model>/sim/report.md`, `results/replay/tbench/regime/` |
-
-**Check `inspect.md` first.**
-- **Multi-call share per harness.** If a harness shows ~0%, the scrape flattened its parallel calls; drop it from `AGENTS`.
-- **The tool mapping.** Each harness names its tools differently. Names the importer doesn't recognize are treated as state-changing shell calls (safe but pessimistic). Fix them with a JSON file and re-run: `TOOL_MAP=my_map.json bash scripts/replay/run_tbench_replay.sh`, where the file maps `{"tool name": "shell|read|search|edit|write|skip"}`. `skip` is for planning/todo/subagent tools that never touch the sandbox.
-- **Trials per task** per (harness, model): cross-trial reuse needs ≥2.
-
-**How to report it** (separate table, labeled *simulated*):
-- **Hit rates and parallelism are exact.** They depend only on the recorded calls.
-- **Time saved is an estimate.** Per-call latencies are borrowed by command class from our runs; model time per turn is recovered from each trial's `duration_seconds`, so trial lengths match the real runs.
-- **One output per step.** The dataset stores one `obs` per step, not per call, so correctness can't be checked here (K1 covers it on our live runs).
-- **No setup phase.** Terminal-Bench environments come pre-built.
-
-Variables: `AGENTS`, `MODELS` (model-name substrings), `TOOL_MAP`, `PROFILE`, `SEEDS`, `CACHE_DIR`, `FORCE=1`, `PY`.
-
-### Earlier attempt: SWE-rebench / Qwen3-Coder-480B (superseded)
-
-The 480B OpenHands trajectories contained **no** parallel turns (0 of 64,901 turns): OpenHands issues one tool call per step, so they only measure cross-attempt reuse. `scripts/replay/run_larger_model_replay.sh` is kept for reference (it also builds the re-batched counterfactual with `parallel_headroom.py`). To delete its downloaded and generated data: `bash scripts/replay/remove_swe_rebench_data.sh` (dry run), then `--yes`.
+- **SWE-rebench / Qwen3-Coder-480B.** The 480B OpenHands trajectories contained **no** parallel turns (0 of 64,901 turns): OpenHands issues one tool call per step, so they only measure cross-attempt reuse. `scripts/replay/run_larger_model_replay.sh` is kept for reference (it also builds the re-batched counterfactual with `parallel_headroom.py`). To delete its downloaded and generated data: `bash scripts/replay/remove_swe_rebench_data.sh` (dry run), then `--yes`.
 
 ## Latency-regime diagnostic (N6)
 

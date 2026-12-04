@@ -394,7 +394,7 @@ python scripts/replay/check_vs_live.py results/replay/tmax8-desA --preset design
 python scripts/replay/simulate.py results/replay/tmax8-none --ablations --profile tmax8-mac  # → sim/report.md
 python scripts/replay/latency_regime.py --profile tmax8-mac --workload TMax-8=results/replay/tmax8-none \
     --cache-run results/replay/tmax8-desA --out results/replay/regime                       # N6 diagnostic
-# k=10 sim-trace packs: scripts/replay/import_simtrace.py · larger models (Terminal-Bench 2.0 trajectories): scripts/replay/run_tbench_replay.sh
+# k=10 sim-trace packs: scripts/replay/import_simtrace.py
 ```
 
 ## References

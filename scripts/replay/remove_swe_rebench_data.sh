@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Remove the SWE-rebench / Qwen3-Coder-480B replay data (superseded by the Terminal-Bench trajectories).
+# Remove the SWE-rebench / Qwen3-Coder-480B replay data (no parallel turns; not used).
 # Code stays in the repo; this deletes only downloaded and generated data.
 #
 #   bash scripts/replay/remove_swe_rebench_data.sh          # list what would be deleted
