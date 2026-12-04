@@ -1,6 +1,6 @@
 # Where does Design A's reuse come from? (trace-replay analysis)
 
-Troy Wu · 2026-12-04 · code: `parallel_tvcache/replay/` · figures: `scripts/plot_replay_analysis.py`
+code: `parallel_tvcache/replay/` · figures: `scripts/plot_replay_analysis.py`
 
 ## Method
 
@@ -65,7 +65,7 @@ runs can test.
     # screen a new dataset (one row per job prefix):
     python -m parallel_tvcache.replay.screen jobs --prefixes <prefix1>,<prefix2>
 
-## Poster text (short)
+## Poster text/notes
 
 > **Where does the reuse come from?** Replaying our DeepSWE traces shows that Design A's
 > reuse is concentrated in each rollout's **first tool turn** (12-20% of calls reused),
