@@ -415,6 +415,8 @@ def normalize(rec: Any, source: str, fields: dict[str, str] | None = None, path_
             if not g.get("run") and not fields.get("run"):
                 run = mm.group("run")
     run = _norm_run(run)
+    if not g.get("task") and not fields.get("task"):
+        task = _INDEX_PREFIX.sub("", str(task))  # "00000005_01_Productivity…" → "01_Productivity…" (file counter)
     try:
         reward = None if reward is None else float(reward)
     except (TypeError, ValueError):
@@ -494,6 +496,7 @@ def canon(s: str) -> str:
     return re.sub(r"[\s_\-]+", " ", (s or "").lower()).strip()
 
 
+_INDEX_PREFIX = re.compile(r"^\d{5,}[_\-]")
 _RUN_IN_TEXT = re.compile(r"(?:run|trial|attempt|rollout|sample) ?0*(\d+)")
 
 
@@ -538,11 +541,25 @@ def dedup(trajs: list[Traj]) -> tuple[list[Traj], dict[str, Any]]:
     """
     best: dict[tuple, Traj] = {}
     dropped = collections.Counter()
+    pairs = same_calls = same_multi = 0
+    rel_diff: list[float] = []
+
+    def n_calls(x: Traj) -> int:
+        return sum(len(turn) for turn in x.turns)
+
+    def n_multi(x: Traj) -> int:
+        return sum(1 for turn in x.turns if len(turn) > 1)
+
     for t in trajs:
         k = (canon(t.harness), canon(t.model), t.task, t.run)
-        n = sum(len(x) for x in t.turns)
         if k in best:
-            keep, drop = (t, best[k]) if n > sum(len(x) for x in best[k].turns) else (best[k], t)
+            o = best[k]
+            if o.fmt != t.fmt:  # two representations of one attempt: do they agree?
+                pairs += 1
+                same_calls += n_calls(o) == n_calls(t)
+                same_multi += n_multi(o) == n_multi(t)
+                rel_diff.append(abs(n_calls(o) - n_calls(t)) / max(1, max(n_calls(o), n_calls(t))))
+            keep, drop = (t, o) if n_calls(t) > n_calls(o) else (o, t)
             best[k] = keep
             dropped[drop.fmt] += 1
         else:
@@ -553,7 +570,11 @@ def dedup(trajs: list[Traj]) -> tuple[list[Traj], dict[str, Any]]:
         calls = tuple(sorted(call_key(*map_tool(n, a) or (n, a)) for turn in t.turns for _, n, a in turn))
         sig[(canon(t.harness), canon(t.model), t.task)][hash(calls)] += 1
     identical = sum(c - 1 for v in sig.values() for c in v.values() if c > 1)
-    return out, {"duplicates_dropped": dict(dropped), "identical_attempts_remaining": identical}
+    agree = {"pairs": pairs,
+             "same_call_count": same_calls / pairs if pairs else None,
+             "same_multi_call_turns": same_multi / pairs if pairs else None,
+             "median_call_count_diff": sorted(rel_diff)[len(rel_diff) // 2] if rel_diff else None}
+    return out, {"duplicates_dropped": dict(dropped), "identical_attempts_remaining": identical, "copies_agree": agree}
 
 
 # ----------------------------------------------------------------- slice summary

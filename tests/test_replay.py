@@ -589,3 +589,28 @@ def test_reconcile_names_copies_of_the_same_attempt():
     assert {(t.task, t.run) for t in sess} == {("01_Flow_task_10_pdf_digest", r) for r in ("1", "2", "3")}
     kept, d = dedup(trajs)
     assert len(kept) == 3 and sum(d["duplicates_dropped"].values()) == 2
+
+
+def test_file_counter_prefix_is_stripped_and_copies_compared():
+    from parallel_tvcache.replay.trajectories import dedup, normalize
+
+    chat = normalize(dict(_openai_traj(), task_id="01_Flow_task_6_cal__run_01", model="k", harness="h"), "export.jsonl#0")
+    pi = normalize({"model": "k", "harness": "h", "messages": [
+        {"type": "message", "message": {"role": "assistant", "content": [
+            {"type": "toolCall", "id": "1", "name": "read", "arguments": {}}, {"type": "toolCall", "id": "2", "name": "grep", "arguments": {}},
+            {"type": "toolCall", "id": "3", "name": "todowrite", "arguments": {}}]}},
+        {"type": "message", "message": {"role": "toolResult", "toolCallId": "1"}},
+        {"type": "message", "message": {"role": "assistant", "content": [{"type": "toolCall", "id": "4", "name": "bash", "arguments": {}}]}}]},
+        "/d/sessions/00000005_01_Flow_task_6_cal__run_01.jsonl")
+    assert (pi.task, pi.run) == ("01_Flow_task_6_cal", "1") == (chat.task, chat.run)
+    kept, info = dedup([chat, pi])
+    assert len(kept) == 1 and info["copies_agree"]["pairs"] == 1 and info["copies_agree"]["same_call_count"] == 1.0
+
+
+def test_exact_name_filter():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("it", Path(__file__).resolve().parents[1] / "scripts/replay/import_trajectories.py")
+    it = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(it)
+    assert it._match("kimi-k3.1-pro", "kimi k3") and not it._match("kimi-k3.1-pro", "=kimi k3")
+    assert it._match("kimi-k3", "=kimi-k3") and it._match("Claude-Code", "claude code")

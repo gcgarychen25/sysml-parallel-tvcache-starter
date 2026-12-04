@@ -60,8 +60,15 @@ def _fields(specs: list[str]) -> dict[str, str]:
 
 
 def _match(value: str, want: str | None) -> bool:
-    """Case- and separator-insensitive substring: 'kimi k3.1 pro' matches 'vllm/roller-kimi-k3.1-pro-dflash5'."""
-    return want is None or canon(want) in canon(value)
+    """Case- and separator-insensitive substring: 'kimi k3.1 pro' matches 'vllm/roller-kimi-k3.1-pro-dflash5'.
+
+    A leading '=' asks for an exact name: '=kimi-k3' matches 'kimi-k3' but not 'kimi-k3.1-pro'.
+    """
+    if want is None:
+        return True
+    if want.startswith("="):
+        return canon(want[1:]) == canon(value)
+    return canon(want) in canon(value)
 
 
 def _group(src: str, inputs: list[Path]) -> str:
@@ -89,7 +96,7 @@ def main() -> int:
     p.add_argument("--files", action="store_true", help="with --inspect: per folder/extension, how records parsed")
     p.add_argument("--keep-duplicates", action="store_true", help="do not drop repeated (harness, model, task, run)")
     p.add_argument("--harness", help="keep trajectories whose harness contains this text (case-insensitive)")
-    p.add_argument("--model", help="keep trajectories whose model contains this text (case-insensitive)")
+    p.add_argument("--model", help="keep trajectories whose model contains this text (case-insensitive); '=name' for exact")
     p.add_argument("--field", action="append", default=[], help="task|run|model|harness|reward|messages=<field>")
     p.add_argument("--path-regex", help="named groups task/run/model/harness taken from the file path")
     p.add_argument("--include-sidechains", action="store_true", help="keep Claude Code sub-agent (sidechain) calls")
@@ -155,6 +162,11 @@ def main() -> int:
             print(f"duplicates dropped (same harness/model/task/run, kept the copy with most calls): "
                   f"{dup_info['duplicates_dropped'] or 'none'} · identical attempts still within a task: "
                   f"{dup_info['identical_attempts_remaining']}")
+            ag = dup_info.get("copies_agree") or {}
+            if ag.get("pairs"):
+                print(f"attempts stored in two formats: {ag['pairs']} · same number of tool calls in both copies: "
+                      f"{pct(ag['same_call_count'])} · same number of multi-call turns: {pct(ag['same_multi_call_turns'])} · "
+                      f"median difference in call count: {pct(ag['median_call_count_diff'])}")
         print()
         if args.files:
             print("| Records from | Count by outcome | Example file / keys |\n| --- | --- | --- |")
