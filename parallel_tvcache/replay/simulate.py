@@ -176,6 +176,8 @@ class Result:
     cached_wait_s: float = 0.0
     call_costs: list[tuple[float, str]] = field(default_factory=list)   # (cost, kind) per call
     decisions: list[tuple[str | None, str]] = field(default_factory=list)  # (live, simulated)
+    turn_records: list[tuple[bool, list[str]]] = field(default_factory=list)  # (first turn?, kinds)
+    turn_positions: list[int] = field(default_factory=list)  # 0 = rollout's first tool turn
     per_task: dict[str, dict[str, float]] = field(default_factory=dict)
 
     def row(self) -> dict[str, Any]:
@@ -249,10 +251,16 @@ def simulate(rollouts: list[Rollout], policy: Policy) -> Result:
 
         t_base = t_cached = 0.0
         for ri, r in enumerate(group):
+            first = True
+            pos = 0
             for turn in r.turns:
                 if not turn.calls:
                     continue
                 kinds = [cost[(ri, turn.index, c.call_id)] for c in turn.calls]
+                res.turn_records.append((first, [k for _, k in kinds]))
+                res.turn_positions.append(pos)
+                first = False
+                pos += 1
                 res.call_costs.extend(kinds)
                 res.decisions.extend((c.live_source, k) for c, (_, k) in zip(turn.calls, kinds))
                 res.turns += 1

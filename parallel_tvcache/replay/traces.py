@@ -123,9 +123,7 @@ def load_session(path: str | Path) -> Rollout:
                 continue
             dur = float(msg.get("durationMs") or 0) / 1000.0
             end = _ts(msg.get("timestamp")) or _ts(rec.get("timestamp")) or 0.0
-
             live = ((msg.get("details") or {}).get("tvcache") or {}).get("source")
-
             pending[cid].update(
                 duration=dur, start=end - dur, is_error=bool(msg.get("isError")),
                 output_hash=hashlib.sha256(_text(msg.get("content")).encode()).hexdigest(),
