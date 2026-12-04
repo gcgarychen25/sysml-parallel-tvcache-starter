@@ -427,3 +427,100 @@ def test_headroom_and_rebatch():
     assert ns[0]["llm_s"] == pytest.approx(27.0) and ns[0]["n_turns"] == 4
     pyt = next(r for r in nc if r["turn"] == 2)
     assert pyt["start"] == pytest.approx(batch[0]["start"] + 1.0 + 9.5)  # slowest batched call (1 s) + recorded gap (50 - 40.5)
+
+
+# ----------------------------------------------------------------- public trajectory formats
+
+
+def _openai_traj():
+    return {"task_id": "t1", "run_id": "r0", "model": "Kimi K3.1 Pro", "harness": "OpenCode", "reward": 1, "messages": [
+        {"role": "user", "content": "fix it"},
+        {"role": "assistant", "tool_calls": [
+            {"id": "a", "function": {"name": "read", "arguments": json.dumps({"filePath": "/a.py"})}},
+            {"id": "b", "function": {"name": "grep", "arguments": json.dumps({"pattern": "foo"})}},
+            {"id": "c", "function": {"name": "todowrite", "arguments": "{}"}}]},
+        {"role": "tool", "tool_call_id": "a", "content": "x"}, {"role": "tool", "tool_call_id": "b", "content": "y"},
+        {"role": "assistant", "tool_calls": [{"id": "d", "function": {"name": "bash", "arguments": json.dumps({"command": "pytest"})}}]},
+        {"role": "tool", "tool_call_id": "d", "content": "ok"},
+        {"role": "assistant", "content": "done"}]}
+
+
+def _claude_code_lines():
+    # Claude Code logs each content block of one response as its own line, sharing message.id
+    base = {"sessionId": "s1", "isSidechain": False}
+    return [
+        {**base, "type": "user", "message": {"role": "user", "content": "go"}},
+        {**base, "type": "assistant", "message": {"id": "msg1", "role": "assistant", "model": "claude-opus-5", "content": [{"type": "text", "text": "looking"}]}},
+        {**base, "type": "assistant", "message": {"id": "msg1", "role": "assistant", "content": [{"type": "tool_use", "id": "u1", "name": "Read", "input": {"file_path": "/a"}}]}},
+        {**base, "type": "assistant", "message": {"id": "msg1", "role": "assistant", "content": [{"type": "tool_use", "id": "u2", "name": "Bash", "input": {"command": "ls"}}]}},
+        {"isSidechain": True, "type": "assistant", "message": {"id": "sub", "role": "assistant", "content": [{"type": "tool_use", "id": "s", "name": "Grep", "input": {}}]}},
+        {**base, "type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "u1"}, {"type": "tool_result", "tool_use_id": "u2"}]}},
+        {**base, "type": "assistant", "message": {"id": "msg2", "role": "assistant", "content": [{"type": "tool_use", "id": "u3", "name": "Edit", "input": {"file_path": "/a", "old_string": "x", "new_string": "y"}}]}},
+    ]
+
+
+def test_extract_turns_openai_and_mapping():
+    from parallel_tvcache.replay.trajectories import extract_turns, map_tool
+
+    turns, n_resp, fmt, _ = extract_turns(_openai_traj()["messages"])
+    assert fmt == "openai" and [len(t) for t in turns] == [3, 1] and n_resp == 3
+    assert map_tool("todowrite", {}) is None and map_tool("Read", {"file_path": "x"})[0] == "read"
+    assert map_tool("shell", {"command": ["bash", "-lc", "ls -la"]}) == ("bash", {"command": "ls -la"})
+    assert map_tool("Glob", {})[0] == "find" and map_tool("MultiEdit", {})[0] == "edit"
+    assert map_tool("mcp__fs__read_file", {})[0] == "read"
+
+
+def test_extract_turns_claude_code_groups_by_message_id():
+    from parallel_tvcache.replay.trajectories import extract_turns
+
+    turns, n_resp, fmt, model = extract_turns(_claude_code_lines())
+    assert fmt == "claude_code" and [len(t) for t in turns] == [2, 1] and n_resp == 2 and model == "claude-opus-5"
+    turns_sc, *_ = extract_turns(_claude_code_lines(), include_sidechains=True)
+    assert sum(len(t) for t in turns_sc) == 4
+
+
+def test_extract_turns_responses_atif_and_pi():
+    from parallel_tvcache.replay.trajectories import extract_turns
+
+    codex = [{"type": "response_item", "payload": {"type": "function_call", "call_id": "1", "name": "shell", "arguments": json.dumps({"command": ["bash", "-lc", "cat a"]})}},
+             {"type": "response_item", "payload": {"type": "function_call", "call_id": "2", "name": "shell", "arguments": json.dumps({"command": ["bash", "-lc", "cat b"]})}},
+             {"type": "response_item", "payload": {"type": "function_call_output", "call_id": "1"}},
+             {"type": "response_item", "payload": {"type": "function_call_output", "call_id": "2"}},
+             {"type": "response_item", "payload": {"type": "function_call", "call_id": "3", "name": "apply_patch", "arguments": "{}"}}]
+    turns, _, fmt, _ = extract_turns(codex)
+    assert fmt == "responses" and [len(t) for t in turns] == [2, 1]
+    atif = [{"step_id": 1, "source": "user", "message": "x"},
+            {"step_id": 2, "source": "agent", "tool_calls": [{"tool_call_id": "a", "function_name": "read_file", "arguments": {"path": "a"}},
+                                                             {"tool_call_id": "b", "function_name": "read_file", "arguments": {"path": "b"}}]},
+            {"step_id": 3, "source": "agent", "tool_calls": [{"tool_call_id": "c", "function_name": "run_shell_command", "arguments": {"command": "ls"}}]}]
+    turns, _, fmt, _ = extract_turns(atif)
+    assert fmt == "atif" and [len(t) for t in turns] == [2, 1]
+    pi = [{"type": "message", "message": {"role": "assistant", "content": [{"type": "toolCall", "id": "1", "name": "read", "arguments": {"path": "a"}},
+                                                                            {"type": "toolCall", "id": "2", "name": "bash", "arguments": {"command": "ls"}}]}},
+          {"type": "message", "message": {"role": "toolResult", "toolCallId": "1"}}]
+    turns, _, fmt, _ = extract_turns(pi)
+    assert fmt == "pi" and [len(t) for t in turns] == [2]
+
+
+def test_import_trajectories_files_slices_and_replay(tmp_path):
+    from parallel_tvcache.replay.trajectories import iter_records, normalize, slice_summary, to_calls
+
+    recs = [dict(_openai_traj(), run_id=f"r{i}") for i in range(3)] + [dict(_openai_traj(), task_id="t2", run_id="r0", harness="Codex")]
+    (tmp_path / "a.jsonl").write_text("\n".join(json.dumps(r) for r in recs) + "\n")
+    cc = tmp_path / "cc" / "OpenCode" / "Kimi" / "t9" / "run1.jsonl"
+    cc.parent.mkdir(parents=True)
+    cc.write_text("\n".join(json.dumps(x) for x in _claude_code_lines()) + "\n")
+    import zipfile as zf
+    with zf.ZipFile(tmp_path / "z.zip", "w") as z:
+        z.writestr("runs/x.json", json.dumps(_openai_traj()))
+    trajs = [t for rec, src in iter_records([tmp_path]) if (t := normalize(rec, src, path_regex=r"cc/(?P<harness>[^/]+)/(?P<model>[^/]+)/(?P<task>[^/]+)/run(?P<run>\d+)"))]
+    assert len(trajs) == 6
+    cc_t = next(t for t in trajs if t.fmt == "claude_code")
+    assert (cc_t.harness, cc_t.model, cc_t.task, cc_t.run) == ("OpenCode", "Kimi", "t9", "1")
+    rows = {(r["harness"], r["model"]): r for r in slice_summary(trajs)}
+    oc = rows[("OpenCode", "Kimi K3.1 Pro")]
+    assert oc["tasks_with_2plus_runs"] == 1 and oc["multi_call_turns"] == 4 and oc["max_calls_per_turn"] == 3
+    table = latency_table([call("T", "t", 0, 0, "cat a", 0, 0.5)])
+    calls, sessions, info = to_calls([t for t in trajs if t.harness == "OpenCode" and t.task == "t1"], table, gen_s=1.0)
+    assert len(sessions) == 4 and info["dropped_non_environment_tools"].get("todowrite") == 4
+    assert summarize(simulate(calls, PRESETS["parallel"]))["per_call_hit_rate"] > 0

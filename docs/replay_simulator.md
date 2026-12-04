@@ -122,6 +122,34 @@ The parallel design needs turns in which the model issues several concurrent too
 
 - **SWE-rebench / Qwen3-Coder-480B.** The 480B OpenHands trajectories contained **no** parallel turns (0 of 64,901 turns): OpenHands issues one tool call per step, so they only measure cross-attempt reuse. `scripts/replay/run_larger_model_replay.sh` is kept for reference (it also builds the re-batched counterfactual with `parallel_headroom.py`). To delete its downloaded and generated data: `bash scripts/replay/remove_swe_rebench_data.sh` (dry run), then `--yes`.
 
+## Public trajectory datasets with parallel calls (simulated)
+
+For stronger models in harnesses that *do* emit parallel tool calls. One importer reads them all: `import_trajectories.py` detects OpenAI `tool_calls`, Anthropic `tool_use` blocks, Claude Code JSONL (parallel calls are separate lines sharing `message.id`; sub-agent sidechains skipped), Codex/Responses `function_call` items, Pi `toolCall` blocks and Harbor ATIF steps. It reads `.json`, `.jsonl`, `.parquet` and `.zip` directly. Harness tool names (Claude Code `Read/Grep/Glob/Edit/Write/Bash`, OpenCode, Codex `shell/apply_patch`, Gemini CLI, OpenHands, ...) are mapped onto Pi's read/grep/find/ls/bash/edit/write. Planning and sub-agent tools (`TodoWrite`, `update_plan`, `Task`, ...) are dropped, and unknown tools are kept as state-changing.
+
+```bash
+# NERSC login node, repo root (needs: pip install --user huggingface_hub pandas pyarrow)
+python scripts/replay/download_hf_dataset.py Valen-Team/Roller-WildClawBench-Trajectories --out $PSCRATCH/data/roller
+
+# 1. inspect: every (harness, model) slice, tasks with ≥2 runs, multi-call rate, unrecognised tools
+python scripts/replay/import_trajectories.py $PSCRATCH/data/roller --inspect
+
+# 2. one slice end to end (import → headroom → replay + ablations → regime map)
+INPUT=$PSCRATCH/data/roller HARNESS="deepseek" MODEL="kimi k3.1 pro" LABEL=wildclaw-kimi31-dsh \
+    bash scripts/replay/run_trajectory_replay.sh
+```
+
+Check the `--inspect` table before importing. If task, run, model or harness show `?`, or every file comes out as its own task, name the fields (`FIELDS="task=instance_id run=rollout_idx"`) or take them from the path (`PATH_REGEX='(?P<harness>[^/]+)/(?P<model>[^/]+)/(?P<task>[^/]+)/run(?P<run>\d+)'`). Both are accepted by the importer and the runner.
+
+| Dataset | Use | Slices | Notes |
+| --- | --- | --- | --- |
+| WildClawBench (Roller), 28 tasks × 3 runs | **Main: reuse + parallel** | DeepSeek Harness / OpenCode / Claude Code × Kimi K3.1 Pro (~18–21% multi-call turns); Kimi K3, GLM-5.3-Flash, DeepSeek-V4.1-Flash for a capability spread | Skip Codex (≤9% multi-call). Timed-out and errored runs have no messages, so they're dropped. |
+| Finding the Right Fit (Terminal-Bench 4, ALE-CLI, TUA-Bench) | Characterization only (1 run per task) | Pi, Claude Code, OpenHands × Astra / Opus 5 / Kimi K3 / ... | `MIN_RUNS=1`. Reuse across runs is ~0 by construction; use it for multi-call rates by harness and model (C1). |
+| LHTB, Claude Code + GLM-5.2 | Characterization | 6 tasks × 1 run | `MIN_RUNS=1` |
+| CodeScout (OpenHands, 4 rollouts/task) | Reuse at scale, small models | 14B / 4B by training step | Models are 4B/14B, so not the larger-model result. |
+| DeLM-720 (zips) | Not independent runs | 2–4 agents share context | Don't treat as pass@k. |
+
+What carries over from the 480B replay: hit rates and multi-call structure are exact; time saved is an estimate, because latencies are borrowed by command class from our runs. These traces still have no setup phase. Many multi-call turns contain several `bash` calls (state-changing under the default rules), which is exactly where arrival order vs turn-set keys and the read-only bash classifier (A2/A3) matter.
+
 ## Latency-regime diagnostic (N6)
 
 `latency_regime.py` writes `regime.md`, `regime.json` and three figures. Its sections follow the plan:
