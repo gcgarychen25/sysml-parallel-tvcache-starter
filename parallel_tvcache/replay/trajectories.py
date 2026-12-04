@@ -235,6 +235,7 @@ class Traj:
     source: str
     fmt: str
     skipped_tools: collections.Counter = field(default_factory=collections.Counter)
+    named_by: str = "metadata"  # how task/run were found: metadata | suffix | path_regex | fields | reconciled
 
 
 def _parse_args(raw: Any) -> dict:
@@ -405,18 +406,26 @@ def normalize(rec: Any, source: str, fields: dict[str, str] | None = None, path_
     if not harness:
         harness = {"claude_code": "claude-code", "responses": "codex"}.get(fmt, "")
     # "…task_6_calendar__run_01": the attempt number is part of the task name
+    named_by = "path_regex" if g.get("task") else ("fields" if fields.get("task") else "metadata")
     if not g.get("task") and not fields.get("task"):
         mm = _RUN_SUFFIX.match(str(task))
         if mm:
             task = mm.group("task")
+            named_by = "suffix"
             if not g.get("run") and not fields.get("run"):
                 run = mm.group("run")
+    run = _norm_run(run)
     try:
         reward = None if reward is None else float(reward)
     except (TypeError, ValueError):
         reward = None
     return Traj(task=str(task), run=str(run), model=str(model), harness=str(harness), reward=reward,
-                turns=turns, n_responses=n_resp, source=source, fmt=fmt)
+                turns=turns, n_responses=n_resp, source=source, fmt=fmt, named_by=named_by)
+
+
+def _norm_run(run: Any) -> str:
+    r = str(run)
+    return str(int(r)) if r.isdigit() else r
 
 
 # ----------------------------------------------------------------- traj → calls
@@ -483,6 +492,41 @@ def to_calls(trajs: list[Traj], table: dict[str, Any], gen_s: float | None = Non
 def canon(s: str) -> str:
     """Case/separator-insensitive name: 'Kimi K3.1 Pro' == 'kimi-k3.1-pro' == 'kimi_k3.1_pro'."""
     return re.sub(r"[\s_\-]+", " ", (s or "").lower()).strip()
+
+
+_RUN_IN_TEXT = re.compile(r"(?:run|trial|attempt|rollout|sample) ?0*(\d+)")
+
+
+def reconcile_tasks(trajs: list[Traj]) -> dict[str, Any]:
+    """Give every copy of an attempt the same task name and run number.
+
+    Datasets that store an attempt twice often name the copies differently (one
+    carries "<task>__run_01", the other a file path or session id). Known task names
+    are those parsed with a run number; a trajectory whose task is not known gets the
+    longest known name found in its task id or source path, and the run number that
+    follows it there. Unmatched trajectories are left as they are.
+    """
+    known = sorted({t.task for t in trajs if t.named_by in ("suffix", "path_regex", "fields")}, key=len, reverse=True)
+    if not known:
+        return {"reconciled": 0, "unmatched": 0}
+    kc = [(k, canon(k)) for k in known]
+    fixed = unmatched = 0
+    for t in trajs:
+        if t.task in known:
+            continue
+        hay = canon(f"{t.task} {t.source}")
+        hit = next(((k, c) for k, c in kc if c and c in hay), None)
+        if hit is None:
+            unmatched += 1
+            continue
+        k, c = hit
+        m = _RUN_IN_TEXT.search(hay[hay.index(c) + len(c):])
+        t.task = k
+        if m:
+            t.run = m.group(1)
+        t.named_by = "reconciled"
+        fixed += 1
+    return {"reconciled": fixed, "unmatched": unmatched}
 
 
 def dedup(trajs: list[Traj]) -> tuple[list[Traj], dict[str, Any]]:

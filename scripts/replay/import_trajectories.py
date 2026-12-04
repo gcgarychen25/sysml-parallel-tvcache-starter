@@ -41,6 +41,7 @@ from parallel_tvcache.replay.trajectories import (  # noqa: E402
     canon,
     dedup,
     iter_records,
+    reconcile_tasks,
     map_tool,
     normalize,
     slice_summary,
@@ -133,6 +134,11 @@ def main() -> int:
               f"without tool calls: {empty}). Try --inspect, --field messages=<field> or --path-regex.", file=sys.stderr)
         return 1
 
+    rec_info = reconcile_tasks(trajs)
+    naming = collections.defaultdict(list)  # (format, named_by) -> examples, for --inspect
+    for t in trajs:
+        if len(naming[(t.fmt, t.named_by)]) < 2:
+            naming[(t.fmt, t.named_by)].append(t)
     dup_info = {}
     if not args.keep_duplicates:
         trajs, dup_info = dedup(trajs)
@@ -144,6 +150,7 @@ def main() -> int:
     if args.inspect:
         print(f"{len(trajs)} trajectories with tool calls · {empty} without tool calls (e.g. timed out / errored) · "
               f"{unparsed} records without a message list")
+        print(f"task names reconciled across copies: {rec_info['reconciled']} · still unmatched: {rec_info['unmatched']}")
         if dup_info:
             print(f"duplicates dropped (same harness/model/task/run, kept the copy with most calls): "
                   f"{dup_info['duplicates_dropped'] or 'none'} · identical attempts still within a task: "
@@ -162,6 +169,11 @@ def main() -> int:
                   f"{r['tasks_with_2plus_runs']} | {r['runs_per_task_max']} | {r['tool_turns']} | {r['multi_call_turns']} | "
                   f"{pct(r['multi_call_rate_of_tool_turns'])} | {pct(r['multi_call_rate_of_responses'])} | "
                   f"{r['max_calls_per_turn']} | {r['formats']} |")
+        print("\nNaming check (each copy of an attempt should end up with the same task and run):")
+        print("| Format | Named by | Example task | Run | Source |\n| --- | --- | --- | --- | --- |")
+        for (fmt, how), exs in sorted(naming.items()):
+            for t in exs:
+                print(f"| {fmt} | {how} | {t.task[:70]} | {t.run[:24]} | …{t.source[-70:]} |")
         print("\nTool names (raw, top 25):", dict(raw_names.most_common(25)))
         print("Unrecognised → kept as state-changing:", unknown or "none")
         print("Interactive-process tools (kept as state-changing, never cacheable):", stateful or "none")
@@ -192,6 +204,7 @@ def main() -> int:
     write_jsonl(args.out / "sessions.jsonl", sessions)
     meta = {
         "label": args.label or args.out.name, "sources": [str(x) for x in args.inputs], "dedup": dup_info,
+        "task_names": rec_info,
         "filter": {"harness": args.harness, "model": args.model, "min_runs": args.min_runs},
         "trajectories": len(trajs), "tasks": len(keep_set), "calls": len(calls),
         "timing": "synthetic (borrowed latencies)", "latency_table": str(args.latency_table),

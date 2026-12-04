@@ -549,7 +549,7 @@ def test_roller_like_layout_runs_dedup_and_names():
                 "model": "kimi-k3.1-pro", "harness": "deepseek", "trajectory": msgs}
 
     trajs = [normalize(r, f"f{i}") for i, r in enumerate([chat(1), chat(2), pi(1), pi(2), pi(3)])]
-    assert {t.task for t in trajs} == {"01_Flow_task_6_calendar"} and {t.run for t in trajs} == {"01", "02", "03"}
+    assert {t.task for t in trajs} == {"01_Flow_task_6_calendar"} and {t.run for t in trajs} == {"1", "2", "3"}
     kept, info = dedup(trajs)
     assert len(kept) == 3 and sum(info["duplicates_dropped"].values()) == 2
     assert canon("kimi k3.1 pro") in canon("vllm/roller-kimi-k3.1-pro-dflash5")
@@ -573,3 +573,19 @@ def test_claude_code_result_between_blocks_of_one_response():
              {"type": "response_item", "payload": {"type": "function_call", "call_id": "1", "name": "exec_command", "arguments": json.dumps({"cmd": "ls"})}}]
     turns, _, fmt, model = extract_turns(codex)
     assert model == "kimi-k3" and map_tool("exec_command", {"cmd": "ls"}) == ("bash", {"command": "ls"})
+
+
+def test_reconcile_names_copies_of_the_same_attempt():
+    """Chat export names '<task>__run_01'; the session copy only carries the name in its file path."""
+    from parallel_tvcache.replay.trajectories import dedup, normalize, reconcile_tasks
+
+    chat = [normalize(dict(_openai_traj(), task_id=f"01_Flow_task_10_pdf_digest__run_0{r}", run_id="slice", model="k", harness="h"),
+                      f"chat.jsonl#{r}") for r in (1, 2)]
+    sess = [normalize({"task_id": f"sess-{r}", "model": "k", "harness": "h", "messages": _openai_traj()["messages"]},
+                      f"/data/roller/sessions/opencode/01_Flow_task_10_pdf_digest__run_0{r}.jsonl") for r in (1, 2, 3)]
+    trajs = chat + sess
+    info = reconcile_tasks(trajs)
+    assert info == {"reconciled": 3, "unmatched": 0}
+    assert {(t.task, t.run) for t in sess} == {("01_Flow_task_10_pdf_digest", r) for r in ("1", "2", "3")}
+    kept, d = dedup(trajs)
+    assert len(kept) == 3 and sum(d["duplicates_dropped"].values()) == 2
