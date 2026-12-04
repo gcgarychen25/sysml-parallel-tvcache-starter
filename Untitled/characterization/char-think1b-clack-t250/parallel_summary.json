@@ -1,0 +1,105 @@
+{
+  "prefix": "char-think1b-clack-t250",
+  "job_dirs": [
+    "jobs/char-think1b-clack-t250-clack-async-autocomplete-options"
+  ],
+  "sessions": 5,
+  "turns": 737,
+  "tool_calls": 734,
+  "parallel_turn_fraction": 0.0027137042062415195,
+  "calls_per_turn_cdf": [
+    {
+      "calls_per_turn": 0,
+      "turns": 5,
+      "cdf": 0.0067842605156037995
+    },
+    {
+      "calls_per_turn": 1,
+      "turns": 730,
+      "cdf": 0.9972862957937585
+    },
+    {
+      "calls_per_turn": 2,
+      "turns": 2,
+      "cdf": 1.0
+    }
+  ],
+  "tool_characterization": {
+    "bash": {
+      "turns": 737,
+      "turns_with_tool": 675,
+      "parallel_turn_fraction": 0.0,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 62,
+          "cdf": 0.08412483039348712
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 675,
+          "cdf": 1.0
+        }
+      ]
+    },
+    "edit": {
+      "turns": 737,
+      "turns_with_tool": 10,
+      "parallel_turn_fraction": 0.0,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 727,
+          "cdf": 0.9864314789687924
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 10,
+          "cdf": 1.0
+        }
+      ]
+    },
+    "read": {
+      "turns": 737,
+      "turns_with_tool": 32,
+      "parallel_turn_fraction": 0.0027137042062415195,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 705,
+          "cdf": 0.9565807327001357
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 30,
+          "cdf": 0.9972862957937585
+        },
+        {
+          "calls_per_turn": 2,
+          "turns": 2,
+          "cdf": 1.0
+        }
+      ]
+    },
+    "write": {
+      "turns": 737,
+      "turns_with_tool": 15,
+      "parallel_turn_fraction": 0.0,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 722,
+          "cdf": 0.9796472184531886
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 15,
+          "cdf": 1.0
+        }
+      ]
+    }
+  },
+  "denominator": "All assistant messages, including zero-call turns. Per-tool rows count only calls of that type over the same turns.",
+  "benchmark": "DeepSWE",
+  "note": "Parallel-turn fraction means >1 model-emitted tool call; not measured concurrent execution."
+}

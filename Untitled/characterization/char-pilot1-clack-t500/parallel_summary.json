@@ -1,0 +1,95 @@
+{
+  "prefix": "char-pilot1-clack-t500",
+  "job_dirs": [
+    "jobs/char-pilot1-clack-t500-clack-async-autocomplete-options"
+  ],
+  "sessions": 5,
+  "turns": 599,
+  "tool_calls": 594,
+  "parallel_turn_fraction": 0.0,
+  "calls_per_turn_cdf": [
+    {
+      "calls_per_turn": 0,
+      "turns": 5,
+      "cdf": 0.008347245409015025
+    },
+    {
+      "calls_per_turn": 1,
+      "turns": 594,
+      "cdf": 1.0
+    }
+  ],
+  "tool_characterization": {
+    "bash": {
+      "turns": 599,
+      "turns_with_tool": 502,
+      "parallel_turn_fraction": 0.0,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 97,
+          "cdf": 0.16193656093489148
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 502,
+          "cdf": 1.0
+        }
+      ]
+    },
+    "edit": {
+      "turns": 599,
+      "turns_with_tool": 22,
+      "parallel_turn_fraction": 0.0,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 577,
+          "cdf": 0.9632721202003339
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 22,
+          "cdf": 1.0
+        }
+      ]
+    },
+    "read": {
+      "turns": 599,
+      "turns_with_tool": 43,
+      "parallel_turn_fraction": 0.0,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 556,
+          "cdf": 0.9282136894824707
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 43,
+          "cdf": 1.0
+        }
+      ]
+    },
+    "write": {
+      "turns": 599,
+      "turns_with_tool": 27,
+      "parallel_turn_fraction": 0.0,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 572,
+          "cdf": 0.9549248747913188
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 27,
+          "cdf": 1.0
+        }
+      ]
+    }
+  },
+  "denominator": "All assistant messages, including zero-call turns. Per-tool rows count only calls of that type over the same turns.",
+  "benchmark": "DeepSWE",
+  "note": "Parallel-turn fraction means >1 model-emitted tool call; not measured concurrent execution."
+}

@@ -1,0 +1,31 @@
+{
+  "purpose": "tmax-tasks",
+  "cache_mode": "none",
+  "model": "Qwen/Qwen3.8-27B",
+  "max_turns": 100,
+  "thinking": "xhigh",
+  "k": 5,
+  "n": 5,
+  "max_num_seqs": 5,
+  "max_model_len": 262144,
+  "context_window": 262144,
+  "gpus": 4,
+  "tensor_parallel_size": 4,
+  "gpu_memory_utilization": 0.9,
+  "slurm_qos": "interactive",
+  "task_parallel": 1,
+  "task_root": "variants/tmax-easy/tasks",
+  "job_prefix": "tmax-qwen38-27b-easy10-t100-xh",
+  "tasks": [
+    "task_004783_a0ba89ed",
+    "task_004205_b4f9a6a8",
+    "task_004019_52b6d9d0",
+    "task_002284_acbf44a1",
+    "task_001033_d7fd9ed7",
+    "task_004822_edd3263f",
+    "task_004636_913540cc",
+    "task_009942_0ca9b627",
+    "task_004810_73ab18e6",
+    "task_009308_8d615af9"
+  ]
+}

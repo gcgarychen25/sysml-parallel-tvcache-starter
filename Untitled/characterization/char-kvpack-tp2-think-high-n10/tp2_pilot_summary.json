@@ -1,0 +1,81 @@
+{
+  "prefix": "char-kvpack-tp2-think-high-n10",
+  "tp": 2,
+  "gpus": 2,
+  "node_gpu": "A100-40GB",
+  "thinking": "high",
+  "max_model_len": 262144,
+  "max_tokens": 32768,
+  "max_turns": 250,
+  "harbor": "clack n=5 completed; httpx 2x n=5 failed Docker bind/subnet (Mac)",
+  "sessions": 5,
+  "rewards": {
+    "0": 5
+  },
+  "metrics": {
+    "f2p": 0.08536585365853658,
+    "f2p_passed": 7.0,
+    "f2p_total": 82.0,
+    "p2p": 0.9381026438569208,
+    "p2p_passed": 603.2,
+    "p2p_total": 643.0,
+    "partial": 0.8416551724137932,
+    "reward": 0.0
+  },
+  "turns": {
+    "min": 82,
+    "med": 98,
+    "max": 121,
+    "list": [
+      82,
+      98,
+      121,
+      97,
+      117
+    ]
+  },
+  "max_input": {
+    "min": 97625,
+    "med": 108909,
+    "max": 130881
+  },
+  "finals": {
+    "stop": 5
+  },
+  "parallel_turn_frac": 0.001941747572815534,
+  "kv_usage_frac": {
+    "min": 0.0,
+    "mean": 0.09768265162982308,
+    "p50": 0.09198423127463862,
+    "max": 0.2720105124835742,
+    "n": 237
+  },
+  "kv_peak_pct": 27.201051248357423,
+  "running": {
+    "min": 0.0,
+    "mean": 2.7341772151898733,
+    "p50": 3.0,
+    "max": 6.0,
+    "n": 237
+  },
+  "waiting_max": 0.0,
+  "gpu_mem_mib_nonzero": {
+    "min": 36897.0,
+    "mean": 37342.56976744186,
+    "p50": 37133.0,
+    "max": 73535.0,
+    "n": 688
+  },
+  "gpu_util_pct_nonzero": {
+    "min": 0.0,
+    "mean": 52.06686046511628,
+    "p50": 39.0,
+    "max": 100.0,
+    "n": 688
+  },
+  "compare_think1b_tp4": {
+    "kv_live_approx_pct": "3-11",
+    "note": "TP2 peak KV~27% of smaller pool; Running peaked at 5-6; Waiting always 0"
+  },
+  "decision": "Prefer TP=2 for 10-task sweep (serve OK at 256K on 40GB\u00d72; higher observed KV%; half GPUs). Use TASK_PARALLEL=1 and n=5 until Docker Desktop restarted for address pools; then optional 2\u00d7n<=3 pack."
+}

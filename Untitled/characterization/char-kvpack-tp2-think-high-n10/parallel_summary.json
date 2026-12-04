@@ -1,0 +1,118 @@
+{
+  "prefix": "char-kvpack-tp2-think-high-n10",
+  "job_dirs": [
+    "jobs/char-kvpack-tp2-think-high-n10-clack-async-autocomplete-options",
+    "jobs/char-kvpack-tp2-think-high-n10-clack-async-autocomplete-options.orphaned-192622",
+    "jobs/char-kvpack-tp2-think-high-n10-clack-async-autocomplete-options.orphaned-netfail-193523",
+    "jobs/char-kvpack-tp2-think-high-n10-clack-async-autocomplete-options.orphaned-partial-194158",
+    "jobs/char-kvpack-tp2-think-high-n10-httpx-n1-probe.done-195556",
+    "jobs/char-kvpack-tp2-think-high-n10-httpx-streaming-json-iteration",
+    "jobs/char-kvpack-tp2-think-high-n10-httpx-streaming-json-iteration.orphaned-192622",
+    "jobs/char-kvpack-tp2-think-high-n10-httpx-streaming-json-iteration.orphaned-bind-195110",
+    "jobs/char-kvpack-tp2-think-high-n10-httpx-streaming-json-iteration.orphaned-bind2-195259",
+    "jobs/char-kvpack-tp2-think-high-n10-httpx-streaming-json-iteration.orphaned-n2-195722",
+    "jobs/char-kvpack-tp2-think-high-n10-httpx-streaming-json-iteration.orphaned-n2-195910",
+    "jobs/char-kvpack-tp2-think-high-n10-httpx-streaming-json-iteration.orphaned-n3-195409",
+    "jobs/char-kvpack-tp2-think-high-n10-httpx-streaming-json-iteration.orphaned-netfail-193523",
+    "jobs/char-kvpack-tp2-think-high-n10-httpx-streaming-json-iteration.orphaned-partial-194158"
+  ],
+  "sessions": 12,
+  "turns": 573,
+  "tool_calls": 557,
+  "parallel_turn_fraction": 0.0017452006980802793,
+  "calls_per_turn_cdf": [
+    {
+      "calls_per_turn": 0,
+      "turns": 17,
+      "cdf": 0.029668411867364748
+    },
+    {
+      "calls_per_turn": 1,
+      "turns": 555,
+      "cdf": 0.9982547993019197
+    },
+    {
+      "calls_per_turn": 2,
+      "turns": 1,
+      "cdf": 1.0
+    }
+  ],
+  "tool_characterization": {
+    "bash": {
+      "turns": 573,
+      "turns_with_tool": 471,
+      "parallel_turn_fraction": 0.0,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 102,
+          "cdf": 0.17801047120418848
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 471,
+          "cdf": 1.0
+        }
+      ]
+    },
+    "edit": {
+      "turns": 573,
+      "turns_with_tool": 20,
+      "parallel_turn_fraction": 0.0,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 553,
+          "cdf": 0.9650959860383944
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 20,
+          "cdf": 1.0
+        }
+      ]
+    },
+    "read": {
+      "turns": 573,
+      "turns_with_tool": 42,
+      "parallel_turn_fraction": 0.0017452006980802793,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 531,
+          "cdf": 0.9267015706806283
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 41,
+          "cdf": 0.9982547993019197
+        },
+        {
+          "calls_per_turn": 2,
+          "turns": 1,
+          "cdf": 1.0
+        }
+      ]
+    },
+    "write": {
+      "turns": 573,
+      "turns_with_tool": 23,
+      "parallel_turn_fraction": 0.0,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 550,
+          "cdf": 0.9598603839441536
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 23,
+          "cdf": 1.0
+        }
+      ]
+    }
+  },
+  "denominator": "All assistant messages, including zero-call turns. Per-tool rows count only calls of that type over the same turns.",
+  "benchmark": "DeepSWE",
+  "note": "Parallel-turn fraction means >1 model-emitted tool call; not measured concurrent execution."
+}

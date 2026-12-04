@@ -1,0 +1,191 @@
+{
+  "prefix": "char-setup-10t-k5",
+  "definition": {
+    "call_atom": "(tool_name, canonical_json(arguments))",
+    "trajectory": "ordered tool calls across assistant turns (empty turns skipped for the sequence)",
+    "repeatable_prefix_step": "a tool-call step whose full trajectory prefix appears in >=2 rollouts of the same task",
+    "online_sequential_hit": "processing rollouts in directory order; a step hits if its prefix was stored by an earlier rollout"
+  },
+  "aggregate": {
+    "sessions": 50,
+    "call_steps": 149,
+    "repeatable_prefix_steps": 15,
+    "repeatable_prefix_fraction": 0.10067114093959731,
+    "mean_pairwise_lcp": 0.13,
+    "online_sequential_hits": 9,
+    "online_sequential_misses": 140,
+    "online_sequential_hit_rate": 0.06040268456375839
+  },
+  "per_task": {
+    "actionlint-action-pinning-lint": {
+      "rollouts": 5,
+      "call_steps": 33,
+      "repeatable_prefix_steps": 0,
+      "repeatable_fraction": 0.0,
+      "mean_pairwise_lcp": 0.0,
+      "max_shared_prefix_len": 0,
+      "median_traj_len": 7,
+      "traj_lens": [
+        8,
+        5,
+        8,
+        5,
+        7
+      ],
+      "identical_traj_groups": 0
+    },
+    "bandit-incremental-cache-control": {
+      "rollouts": 5,
+      "call_steps": 7,
+      "repeatable_prefix_steps": 3,
+      "repeatable_fraction": 0.42857142857142855,
+      "mean_pairwise_lcp": 0.3,
+      "max_shared_prefix_len": 1,
+      "median_traj_len": 1,
+      "traj_lens": [
+        2,
+        1,
+        1,
+        2,
+        1
+      ],
+      "identical_traj_groups": 1
+    },
+    "clack-async-autocomplete-options": {
+      "rollouts": 5,
+      "call_steps": 9,
+      "repeatable_prefix_steps": 0,
+      "repeatable_fraction": 0.0,
+      "mean_pairwise_lcp": 0.0,
+      "max_shared_prefix_len": 0,
+      "median_traj_len": 1,
+      "traj_lens": [
+        1,
+        1,
+        1,
+        3,
+        3
+      ],
+      "identical_traj_groups": 0
+    },
+    "drizzle-orm-window-function-builders": {
+      "rollouts": 5,
+      "call_steps": 15,
+      "repeatable_prefix_steps": 0,
+      "repeatable_fraction": 0.0,
+      "mean_pairwise_lcp": 0.0,
+      "max_shared_prefix_len": 0,
+      "median_traj_len": 3,
+      "traj_lens": [
+        2,
+        4,
+        4,
+        3,
+        2
+      ],
+      "identical_traj_groups": 0
+    },
+    "fastapi-deprecation-response-headers": {
+      "rollouts": 5,
+      "call_steps": 8,
+      "repeatable_prefix_steps": 0,
+      "repeatable_fraction": 0.0,
+      "mean_pairwise_lcp": 0.0,
+      "max_shared_prefix_len": 0,
+      "median_traj_len": 1,
+      "traj_lens": [
+        1,
+        1,
+        3,
+        2,
+        1
+      ],
+      "identical_traj_groups": 0
+    },
+    "go-git-worktree-merge-conflicts": {
+      "rollouts": 5,
+      "call_steps": 27,
+      "repeatable_prefix_steps": 0,
+      "repeatable_fraction": 0.0,
+      "mean_pairwise_lcp": 0.0,
+      "max_shared_prefix_len": 0,
+      "median_traj_len": 6,
+      "traj_lens": [
+        3,
+        6,
+        5,
+        6,
+        7
+      ],
+      "identical_traj_groups": 0
+    },
+    "happy-dom-abort-pending-body-reads": {
+      "rollouts": 5,
+      "call_steps": 7,
+      "repeatable_prefix_steps": 0,
+      "repeatable_fraction": 0.0,
+      "mean_pairwise_lcp": 0.0,
+      "max_shared_prefix_len": 0,
+      "median_traj_len": 1,
+      "traj_lens": [
+        2,
+        2,
+        1,
+        1,
+        1
+      ],
+      "identical_traj_groups": 0
+    },
+    "httpx-streaming-json-iteration": {
+      "rollouts": 5,
+      "call_steps": 6,
+      "repeatable_prefix_steps": 4,
+      "repeatable_fraction": 0.6666666666666666,
+      "mean_pairwise_lcp": 0.6,
+      "max_shared_prefix_len": 1,
+      "median_traj_len": 1,
+      "traj_lens": [
+        1,
+        1,
+        1,
+        2,
+        1
+      ],
+      "identical_traj_groups": 1
+    },
+    "ink-grid-box-layout": {
+      "rollouts": 5,
+      "call_steps": 24,
+      "repeatable_prefix_steps": 4,
+      "repeatable_fraction": 0.16666666666666666,
+      "mean_pairwise_lcp": 0.2,
+      "max_shared_prefix_len": 1,
+      "median_traj_len": 4,
+      "traj_lens": [
+        4,
+        4,
+        2,
+        6,
+        8
+      ],
+      "identical_traj_groups": 0
+    },
+    "katex-multicolumn-array-spans": {
+      "rollouts": 5,
+      "call_steps": 13,
+      "repeatable_prefix_steps": 4,
+      "repeatable_fraction": 0.3076923076923077,
+      "mean_pairwise_lcp": 0.2,
+      "max_shared_prefix_len": 1,
+      "median_traj_len": 2,
+      "traj_lens": [
+        2,
+        3,
+        4,
+        2,
+        2
+      ],
+      "identical_traj_groups": 0
+    }
+  }
+}

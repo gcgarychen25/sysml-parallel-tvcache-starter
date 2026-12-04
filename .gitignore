@@ -45,3 +45,5 @@ model-records/
 .tmp/
 .share-staging/
 dist/
+results/
+Untitled/replay/

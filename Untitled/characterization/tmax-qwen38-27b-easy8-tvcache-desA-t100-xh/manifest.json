@@ -1,0 +1,22 @@
+{
+  "purpose": "tmax-tasks",
+  "cache_mode": "parallel",
+  "model": "Qwen/Qwen3.8-27B",
+  "max_turns": 100,
+  "thinking": "xhigh",
+  "k": 5,
+  "n": 5,
+  "max_num_seqs": 5,
+  "max_model_len": 262144,
+  "context_window": 262144,
+  "gpus": 4,
+  "tensor_parallel_size": 4,
+  "gpu_memory_utilization": 0.9,
+  "slurm_qos": "interactive",
+  "task_parallel": 1,
+  "task_root": "variants/tmax-easy/tasks",
+  "job_prefix": "tmax-qwen38-27b-easy8-tvcache-desA-t100-xh",
+  "tasks": [
+    "task_004783_a0ba89ed"
+  ]
+}

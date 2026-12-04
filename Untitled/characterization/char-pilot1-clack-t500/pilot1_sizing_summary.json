@@ -1,0 +1,59 @@
+{
+  "prefix": "char-pilot1-clack-t500",
+  "sessions": 5,
+  "rewards_zero": 5,
+  "turns": {
+    "min": 66,
+    "median": 118,
+    "max": 194,
+    "values": [
+      194,
+      66,
+      88,
+      118,
+      133
+    ]
+  },
+  "max_input_tokens": {
+    "min": 84025,
+    "median": 120099,
+    "max": 146967,
+    "values": [
+      122413,
+      84025,
+      106192,
+      146967,
+      120099
+    ]
+  },
+  "sum_output_tokens": {
+    "min": 45923,
+    "median": 75171,
+    "max": 82976
+  },
+  "final_stop": [
+    "stop",
+    "stop",
+    "stop",
+    "stop",
+    "stop"
+  ],
+  "length_truncations": [
+    16384
+  ],
+  "parallel_turn_fraction": 0.0,
+  "gpu_util_pct": {
+    "mean": 70.88675213675214,
+    "median": 100.0,
+    "max": 100
+  },
+  "recommendations": {
+    "max_turns": 250,
+    "max_tokens": 16384,
+    "max_model_len": 262144,
+    "harbor_n_and_max_num_seqs": 8,
+    "pass_k": 5,
+    "tasks_per_alloc": 1,
+    "rationale": "All 5 finished with clean stop well under 500 turns; peak prompt ~147K; KV << capacity at n=5; only 1 gen truncation at 16K."
+  }
+}

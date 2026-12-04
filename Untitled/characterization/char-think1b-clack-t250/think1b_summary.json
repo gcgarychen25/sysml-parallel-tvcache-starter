@@ -1,0 +1,12 @@
+{
+  "prefix": "char-think1b-clack-t250",
+  "thinking": "high",
+  "compare_to": "char-pilot1-clack-t500 (thinking=off)",
+  "sessions": 5,
+  "rewards_zero": 5,
+  "reward_gt0": 0,
+  "f2p_avg": 0.06829268292682927,
+  "f2p_passed_avg": 5.6,
+  "f2p_total": 82,
+  "note": "thinking=high improved avg f2p vs off (~0.2/82) and A1 (0/82) but still no full solve / reward>0"
+}

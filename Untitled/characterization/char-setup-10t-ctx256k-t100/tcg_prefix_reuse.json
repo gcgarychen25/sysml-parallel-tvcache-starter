@@ -1,0 +1,222 @@
+{
+  "prefix": "char-setup-10t-ctx256k-t100",
+  "definition": {
+    "call_atom": "(tool_name, canonical_json(arguments))",
+    "trajectory": "ordered tool calls across assistant turns (empty turns skipped for the sequence)",
+    "repeatable_prefix_step": "a tool-call step whose full trajectory prefix appears in >=2 rollouts of the same task",
+    "online_sequential_hit": "processing rollouts in directory order; a step hits if its prefix was stored by an earlier rollout"
+  },
+  "aggregate": {
+    "sessions": 50,
+    "call_steps": 4947,
+    "repeatable_prefix_steps": 29,
+    "repeatable_prefix_fraction": 0.00586213866990095,
+    "mean_pairwise_lcp": 0.19,
+    "max_shared_prefix_len": 3,
+    "online_sequential_hits": 16,
+    "online_sequential_misses": 4931,
+    "online_sequential_hit_rate": 0.0032342834040832826
+  },
+  "per_task": {
+    "actionlint-action-pinning-lint": {
+      "rollouts": 5,
+      "call_steps": 500,
+      "repeatable_prefix_steps": 3,
+      "repeatable_fraction": 0.006,
+      "mean_pairwise_lcp": 0.3,
+      "max_shared_prefix_len": 1,
+      "median_traj_len": 100,
+      "traj_lens": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "identical_traj_groups": 0,
+      "online_sequential_hits": 2,
+      "online_sequential_misses": 498,
+      "online_sequential_hit_rate": 0.004
+    },
+    "bandit-incremental-cache-control": {
+      "rollouts": 5,
+      "call_steps": 500,
+      "repeatable_prefix_steps": 0,
+      "repeatable_fraction": 0.0,
+      "mean_pairwise_lcp": 0,
+      "max_shared_prefix_len": 0,
+      "median_traj_len": 100,
+      "traj_lens": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "identical_traj_groups": 0,
+      "online_sequential_hits": 0,
+      "online_sequential_misses": 500,
+      "online_sequential_hit_rate": 0.0
+    },
+    "clack-async-autocomplete-options": {
+      "rollouts": 5,
+      "call_steps": 504,
+      "repeatable_prefix_steps": 4,
+      "repeatable_fraction": 0.007936507936507936,
+      "mean_pairwise_lcp": 0.2,
+      "max_shared_prefix_len": 1,
+      "median_traj_len": 100,
+      "traj_lens": [
+        100,
+        100,
+        100,
+        100,
+        104
+      ],
+      "identical_traj_groups": 0,
+      "online_sequential_hits": 2,
+      "online_sequential_misses": 502,
+      "online_sequential_hit_rate": 0.003968253968253968
+    },
+    "drizzle-orm-window-function-builders": {
+      "rollouts": 5,
+      "call_steps": 502,
+      "repeatable_prefix_steps": 2,
+      "repeatable_fraction": 0.00398406374501992,
+      "mean_pairwise_lcp": 0.1,
+      "max_shared_prefix_len": 1,
+      "median_traj_len": 100,
+      "traj_lens": [
+        100,
+        100,
+        100,
+        100,
+        102
+      ],
+      "identical_traj_groups": 0,
+      "online_sequential_hits": 1,
+      "online_sequential_misses": 501,
+      "online_sequential_hit_rate": 0.00199203187250996
+    },
+    "fastapi-deprecation-response-headers": {
+      "rollouts": 5,
+      "call_steps": 502,
+      "repeatable_prefix_steps": 8,
+      "repeatable_fraction": 0.01593625498007968,
+      "mean_pairwise_lcp": 0.7,
+      "max_shared_prefix_len": 3,
+      "median_traj_len": 100,
+      "traj_lens": [
+        100,
+        100,
+        100,
+        100,
+        102
+      ],
+      "identical_traj_groups": 0,
+      "online_sequential_hits": 5,
+      "online_sequential_misses": 497,
+      "online_sequential_hit_rate": 0.0099601593625498
+    },
+    "go-git-worktree-merge-conflicts": {
+      "rollouts": 5,
+      "call_steps": 500,
+      "repeatable_prefix_steps": 2,
+      "repeatable_fraction": 0.004,
+      "mean_pairwise_lcp": 0.1,
+      "max_shared_prefix_len": 1,
+      "median_traj_len": 100,
+      "traj_lens": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "identical_traj_groups": 0,
+      "online_sequential_hits": 1,
+      "online_sequential_misses": 499,
+      "online_sequential_hit_rate": 0.002
+    },
+    "happy-dom-abort-pending-body-reads": {
+      "rollouts": 5,
+      "call_steps": 439,
+      "repeatable_prefix_steps": 2,
+      "repeatable_fraction": 0.004555808656036446,
+      "mean_pairwise_lcp": 0.1,
+      "max_shared_prefix_len": 1,
+      "median_traj_len": 100,
+      "traj_lens": [
+        39,
+        100,
+        100,
+        100,
+        100
+      ],
+      "identical_traj_groups": 0,
+      "online_sequential_hits": 1,
+      "online_sequential_misses": 438,
+      "online_sequential_hit_rate": 0.002277904328018223
+    },
+    "httpx-streaming-json-iteration": {
+      "rollouts": 5,
+      "call_steps": 500,
+      "repeatable_prefix_steps": 2,
+      "repeatable_fraction": 0.004,
+      "mean_pairwise_lcp": 0.1,
+      "max_shared_prefix_len": 1,
+      "median_traj_len": 100,
+      "traj_lens": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "identical_traj_groups": 0,
+      "online_sequential_hits": 1,
+      "online_sequential_misses": 499,
+      "online_sequential_hit_rate": 0.002
+    },
+    "ink-grid-box-layout": {
+      "rollouts": 5,
+      "call_steps": 500,
+      "repeatable_prefix_steps": 4,
+      "repeatable_fraction": 0.008,
+      "mean_pairwise_lcp": 0.2,
+      "max_shared_prefix_len": 2,
+      "median_traj_len": 100,
+      "traj_lens": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "identical_traj_groups": 0,
+      "online_sequential_hits": 2,
+      "online_sequential_misses": 498,
+      "online_sequential_hit_rate": 0.004
+    },
+    "katex-multicolumn-array-spans": {
+      "rollouts": 5,
+      "call_steps": 500,
+      "repeatable_prefix_steps": 2,
+      "repeatable_fraction": 0.004,
+      "mean_pairwise_lcp": 0.1,
+      "max_shared_prefix_len": 1,
+      "median_traj_len": 100,
+      "traj_lens": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "identical_traj_groups": 0,
+      "online_sequential_hits": 1,
+      "online_sequential_misses": 499,
+      "online_sequential_hit_rate": 0.002
+    }
+  }
+}

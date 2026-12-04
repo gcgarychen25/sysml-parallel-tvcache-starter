@@ -1,0 +1,21 @@
+{
+  "purpose": "deep-swe-setup-variants-10task",
+  "cache_mode": "none",
+  "model": "Qwen/Qwen3.5-9B",
+  "max_turns": 500,
+  "thinking": "off",
+  "k": 5,
+  "n": 5,
+  "max_num_seqs": 5,
+  "max_model_len": 262144,
+  "context_window": 262144,
+  "gpus": 4,
+  "tensor_parallel_size": 4,
+  "gpu_memory_utilization": 0.9,
+  "slurm_qos": "interactive",
+  "task_root": "/Users/garychen/Desktop/sysml_final_project/sysml_parallel_tvcache_starter/variants/deep-swe-setup/tasks",
+  "job_prefix": "char-pilot1-clack-t500",
+  "tasks": [
+    "clack-async-autocomplete-options"
+  ]
+}

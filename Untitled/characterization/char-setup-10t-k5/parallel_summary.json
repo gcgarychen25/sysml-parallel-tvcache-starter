@@ -1,0 +1,70 @@
+{
+  "prefix": "char-setup-10t-k5",
+  "job_dirs": [
+    "jobs/char-setup-10t-k5-actionlint-action-pinning-lint",
+    "jobs/char-setup-10t-k5-bandit-incremental-cache-control",
+    "jobs/char-setup-10t-k5-clack-async-autocomplete-options",
+    "jobs/char-setup-10t-k5-drizzle-orm-window-function-builders",
+    "jobs/char-setup-10t-k5-fastapi-deprecation-response-headers",
+    "jobs/char-setup-10t-k5-go-git-worktree-merge-conflicts",
+    "jobs/char-setup-10t-k5-happy-dom-abort-pending-body-reads",
+    "jobs/char-setup-10t-k5-httpx-streaming-json-iteration",
+    "jobs/char-setup-10t-k5-ink-grid-box-layout",
+    "jobs/char-setup-10t-k5-katex-multicolumn-array-spans"
+  ],
+  "sessions": 50,
+  "turns": 199,
+  "tool_calls": 149,
+  "parallel_turn_fraction": 0.0,
+  "calls_per_turn_cdf": [
+    {
+      "calls_per_turn": 0,
+      "turns": 50,
+      "cdf": 0.25125628140703515
+    },
+    {
+      "calls_per_turn": 1,
+      "turns": 149,
+      "cdf": 1.0
+    }
+  ],
+  "tool_characterization": {
+    "bash": {
+      "turns": 199,
+      "turns_with_tool": 148,
+      "parallel_turn_fraction": 0.0,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 51,
+          "cdf": 0.2562814070351759
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 148,
+          "cdf": 1.0
+        }
+      ]
+    },
+    "read": {
+      "turns": 199,
+      "turns_with_tool": 1,
+      "parallel_turn_fraction": 0.0,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 198,
+          "cdf": 0.9949748743718593
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 1,
+          "cdf": 1.0
+        }
+      ]
+    }
+  },
+  "denominator": "All assistant messages, including zero-call turns. Per-tool rows count only calls of that type over the same turns.",
+  "benchmark": "DeepSWE",
+  "note": "Parallel-turn fraction means >1 model-emitted tool call; not measured concurrent execution."
+}

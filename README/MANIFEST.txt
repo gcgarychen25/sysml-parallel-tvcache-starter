@@ -1,0 +1,15 @@
+TMax-8 matched-contract traces for CS5470 Parallel TVCache
+Packed for Saifei simulator / offline analysis.
+
+Contract: Harbor+Pi · Qwen3.8-27B · 8 tasks · pass@5 / n=5 · 256K / 100 turns / xhigh / TP4
+Valid task ids (exclude 001033 env-timeout, 009942 agent-timeout):
+  002284 004019 004205 004636 004783 004810 004822 009308
+
+Waves under jobs/:
+  1) none (no cache)     tmax-qwen38-27b-easy10-t100-xh-task_*
+  2) sequential TVCache  tmax-qwen38-27b-easy8-tvcache-seq-t100-xh-task_*
+  3) parallel Design A   tmax-qwen38-27b-easy8-tvcache-desA-t100-xh-task_*
+
+Primary traces: jobs/.../agent/pi/sessions/*.jsonl (40 sessions × 3 waves = 120)
+Also: trajectory.json, reward.txt, result.json
+results/characterization/<prefix>/ has manifest + metrics/summaries.

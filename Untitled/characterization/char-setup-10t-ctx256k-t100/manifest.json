@@ -1,0 +1,30 @@
+{
+  "purpose": "deep-swe-setup-variants-10task",
+  "cache_mode": "none",
+  "model": "Qwen/Qwen3.5-9B",
+  "max_turns": 100,
+  "thinking": "off",
+  "k": 5,
+  "n": 5,
+  "max_num_seqs": 5,
+  "max_model_len": 262144,
+  "context_window": 262144,
+  "gpus": 4,
+  "tensor_parallel_size": 4,
+  "gpu_memory_utilization": 0.9,
+  "slurm_qos": "interactive",
+  "task_root": "/Users/garychen/Desktop/sysml_final_project/sysml_parallel_tvcache_starter/variants/deep-swe-setup/tasks",
+  "job_prefix": "char-setup-10t-ctx256k-t100",
+  "tasks": [
+    "clack-async-autocomplete-options",
+    "httpx-streaming-json-iteration",
+    "actionlint-action-pinning-lint",
+    "fastapi-deprecation-response-headers",
+    "bandit-incremental-cache-control",
+    "drizzle-orm-window-function-builders",
+    "ink-grid-box-layout",
+    "happy-dom-abort-pending-body-reads",
+    "go-git-worktree-merge-conflicts",
+    "katex-multicolumn-array-spans"
+  ]
+}

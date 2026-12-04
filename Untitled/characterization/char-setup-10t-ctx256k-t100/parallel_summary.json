@@ -1,0 +1,168 @@
+{
+  "prefix": "char-setup-10t-ctx256k-t100",
+  "job_dirs": [
+    "jobs/char-setup-10t-ctx256k-t100-actionlint-action-pinning-lint",
+    "jobs/char-setup-10t-ctx256k-t100-bandit-incremental-cache-control",
+    "jobs/char-setup-10t-ctx256k-t100-clack-async-autocomplete-options",
+    "jobs/char-setup-10t-ctx256k-t100-drizzle-orm-window-function-builders",
+    "jobs/char-setup-10t-ctx256k-t100-fastapi-deprecation-response-headers",
+    "jobs/char-setup-10t-ctx256k-t100-go-git-worktree-merge-conflicts",
+    "jobs/char-setup-10t-ctx256k-t100-happy-dom-abort-pending-body-reads",
+    "jobs/char-setup-10t-ctx256k-t100-httpx-streaming-json-iteration",
+    "jobs/char-setup-10t-ctx256k-t100-ink-grid-box-layout",
+    "jobs/char-setup-10t-ctx256k-t100-katex-multicolumn-array-spans"
+  ],
+  "sessions": 50,
+  "turns": 4989,
+  "tool_calls": 4947,
+  "parallel_turn_fraction": 0.0008017638805371818,
+  "calls_per_turn_cdf": [
+    {
+      "calls_per_turn": 0,
+      "turns": 50,
+      "cdf": 0.010022048506714773
+    },
+    {
+      "calls_per_turn": 1,
+      "turns": 4935,
+      "cdf": 0.9991982361194628
+    },
+    {
+      "calls_per_turn": 2,
+      "turns": 1,
+      "cdf": 0.9993986770895971
+    },
+    {
+      "calls_per_turn": 3,
+      "turns": 2,
+      "cdf": 0.9997995590298657
+    },
+    {
+      "calls_per_turn": 4,
+      "turns": 1,
+      "cdf": 1.0
+    }
+  ],
+  "tool_characterization": {
+    "\"read\" <argPath": {
+      "turns": 4989,
+      "turns_with_tool": 1,
+      "parallel_turn_fraction": 0.0,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 4988,
+          "cdf": 0.9997995590298657
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 1,
+          "cdf": 1.0
+        }
+      ]
+    },
+    "append": {
+      "turns": 4989,
+      "turns_with_tool": 1,
+      "parallel_turn_fraction": 0.0,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 4988,
+          "cdf": 0.9997995590298657
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 1,
+          "cdf": 1.0
+        }
+      ]
+    },
+    "bash": {
+      "turns": 4989,
+      "turns_with_tool": 4070,
+      "parallel_turn_fraction": 0.0,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 919,
+          "cdf": 0.18420525155341752
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 4070,
+          "cdf": 1.0
+        }
+      ]
+    },
+    "edit": {
+      "turns": 4989,
+      "turns_with_tool": 286,
+      "parallel_turn_fraction": 0.0,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 4703,
+          "cdf": 0.9426738825415915
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 286,
+          "cdf": 1.0
+        }
+      ]
+    },
+    "read": {
+      "turns": 4989,
+      "turns_with_tool": 427,
+      "parallel_turn_fraction": 0.0008017638805371818,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 4562,
+          "cdf": 0.9144117057526558
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 423,
+          "cdf": 0.9991982361194628
+        },
+        {
+          "calls_per_turn": 2,
+          "turns": 1,
+          "cdf": 0.9993986770895971
+        },
+        {
+          "calls_per_turn": 3,
+          "turns": 2,
+          "cdf": 0.9997995590298657
+        },
+        {
+          "calls_per_turn": 4,
+          "turns": 1,
+          "cdf": 1.0
+        }
+      ]
+    },
+    "write": {
+      "turns": 4989,
+      "turns_with_tool": 154,
+      "parallel_turn_fraction": 0.0,
+      "calls_per_turn_cdf": [
+        {
+          "calls_per_turn": 0,
+          "turns": 4835,
+          "cdf": 0.9691320905993185
+        },
+        {
+          "calls_per_turn": 1,
+          "turns": 154,
+          "cdf": 1.0
+        }
+      ]
+    }
+  },
+  "denominator": "All assistant messages, including zero-call turns. Per-tool rows count only calls of that type over the same turns.",
+  "benchmark": "DeepSWE",
+  "note": "Parallel-turn fraction means >1 model-emitted tool call; not measured concurrent execution."
+}

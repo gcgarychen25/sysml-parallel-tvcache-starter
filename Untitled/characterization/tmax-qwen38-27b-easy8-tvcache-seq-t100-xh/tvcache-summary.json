@@ -1,0 +1,33 @@
+{
+  "path": "results/characterization/tmax-qwen38-27b-easy8-tvcache-seq-t100-xh/tvcache-metrics.jsonl",
+  "calls": 256,
+  "hits": 23,
+  "misses": 233,
+  "per_call_hit_rate": 0.08984375,
+  "tool_wait_actual_s": 1443.998038538266,
+  "tool_wait_counterfactual_s": 1372.7686957886908,
+  "tool_wait_saved_s": -71.22934274957515,
+  "tool_wait_saved_rate": -0.0518873594423364,
+  "typical_miss_s": 0.26620924985036254,
+  "tool_turns": 208,
+  "tool_turns_with_hit": 18,
+  "per_turn_hit_rate": 0.08653846153846154,
+  "session_call_hits": 23,
+  "session_call_misses": 233,
+  "session_call_other": 0,
+  "table2": {
+    "per_call_hit_rate_pct": 8.98,
+    "per_turn_hit_rate_pct": 8.65,
+    "tool_wait_saved_pct": -5.19
+  },
+  "job_dirs": [
+    "/Users/garychen/Desktop/sysml_final_project/sysml_parallel_tvcache_starter/jobs/tmax-qwen38-27b-easy8-tvcache-seq-t100-xh-task_002284_acbf44a1",
+    "/Users/garychen/Desktop/sysml_final_project/sysml_parallel_tvcache_starter/jobs/tmax-qwen38-27b-easy8-tvcache-seq-t100-xh-task_004019_52b6d9d0",
+    "/Users/garychen/Desktop/sysml_final_project/sysml_parallel_tvcache_starter/jobs/tmax-qwen38-27b-easy8-tvcache-seq-t100-xh-task_004205_b4f9a6a8",
+    "/Users/garychen/Desktop/sysml_final_project/sysml_parallel_tvcache_starter/jobs/tmax-qwen38-27b-easy8-tvcache-seq-t100-xh-task_004636_913540cc",
+    "/Users/garychen/Desktop/sysml_final_project/sysml_parallel_tvcache_starter/jobs/tmax-qwen38-27b-easy8-tvcache-seq-t100-xh-task_004783_a0ba89ed",
+    "/Users/garychen/Desktop/sysml_final_project/sysml_parallel_tvcache_starter/jobs/tmax-qwen38-27b-easy8-tvcache-seq-t100-xh-task_004810_73ab18e6",
+    "/Users/garychen/Desktop/sysml_final_project/sysml_parallel_tvcache_starter/jobs/tmax-qwen38-27b-easy8-tvcache-seq-t100-xh-task_004822_edd3263f",
+    "/Users/garychen/Desktop/sysml_final_project/sysml_parallel_tvcache_starter/jobs/tmax-qwen38-27b-easy8-tvcache-seq-t100-xh-task_009308_8d615af9"
+  ]
+}
