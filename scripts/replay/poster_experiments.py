@@ -361,7 +361,7 @@ def p4(d, out, fmts):
     fig, ax = plt.subplots(figsize=(5.4, 3.5))
     allv = [1.0]
     ax.axhline(1.0, color=SYS["none"][1], linewidth=1.8)
-    ax.text(xs[-1], 1.0, "No cache ", ha="right", va="bottom", fontsize=9, color=INK2)
+    ax.text(xs[0], 1.0, " No cache", ha="left", va="top", fontsize=9, color=INK2)
     for p in cache_sys:
         per = [[rel_wait(d, s, "sweep", p, k) for k in xs] for s in d["slices"]]
         lo = [min(v[i] for v in per if v[i]) if any(v[i] for v in per) else None for i in range(len(xs))]
