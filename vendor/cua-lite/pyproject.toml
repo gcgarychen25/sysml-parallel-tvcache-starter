@@ -1,0 +1,8 @@
+[project]
+name = "cua-lite-vendored"
+version = "0.0.0"
+description = "Vendored CUA-Lite tree for SysML OSWorld TVCache (not published)."
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+include = ["lite*"]

@@ -1,0 +1,47 @@
+# webharbor.webvoyager registration defaults. Read at import by env_config.load(ENV_DIR).
+# Override the whole config at startup with WEBHARBOR_WEBVOYAGER_CONFIG=/path/to/file.yaml
+# or a bundled name under configs/. A rollout's env_kwargs still win per run.
+
+env_var_prefix: WEBHARBOR_WEBVOYAGER
+
+make_kwargs:
+  cursor: true
+
+env_kwargs:
+  max_steps: null                    # null -> per-task value from data/tasks.json
+  # 300, not 90: the terminal step runs the VLM JUDGE inside env.step, and that
+  # call's own latency is mean ~77s / p90 144s / p99 274s (measured for the same
+  # judge on the same deployment, recorded in webgym's config). A 90s cap sits
+  # between that mean and p90, so under any extra load a large share of judge
+  # calls cross it and raise EnvTimeoutError -- which discards a trajectory whose
+  # reward the judge was about to return. webgym measured the same cap killing
+  # 16-29% of its calls at 90/120. Measured here: four concurrent training
+  # runs sat at ~0 step timeouts for hours; adding two 128-task scoring jobs took
+  # three of them to 35 / 44 / 46 timeouts in a single rollout, with the scoring
+  # jobs' own err going 5-7 -> 31-33 of 128. No HTTP 429 appeared anywhere (656 /
+  # 1025 / 3960 judge calls, all 200), so this is latency, not quota. webgym
+  # (300) and online_mind2web (600) already raised theirs for exactly this; this
+  # was the last judge-in-step env still on 90.
+  step_timeout: 300.0
+  post_action_delay: 0.5
+  viewport: [1280, 720]
+  fix_box_color: true
+  use_som: false                     # draw Set-of-Marks [N] boxes on the screenshot. false = plain screenshot (coord mode); som.yaml sets true.
+  include_page_context_text: false    # screenshot-first default: omit URL/title/DOM page context but keep screenshots and action errors
+  valid_actions: ["click", "type", "key", "scroll", "wait"]
+  extra_tools: []                    # opt in per rollout yaml; supported: back, goto, response, terminate (coord mode) | click, input, scroll, navigate, go_back, response (WebHarbor SoM)
+  eval_config:
+    model: "gpt-4.1"
+    max_attached_imgs: 3             # last N screenshots sent to the judge
+    api_key_env_var: "OPENAI_API_KEY"  # override with WEBHARBOR_WEBVOYAGER_EVAL_API_KEY_VAR
+
+server_kwargs:
+  rpc_port: 8000                     # fallback URL only; ensure() auto-publishes 7800-7899
+  rpc_url: ""                        # "" -> http://localhost:{rpc_port}; set only for a remote server
+  instances: 0                       # 0 = auto-derive from host RAM; passed as WEBHARBOR_WEBVOYAGER_INSTANCES
+  page_load_timeout_s: 15.0
+  script_timeout_s: 10.0
+  reset_settle_s: 2.0
+  instance_ttl_s: 600.0
+  reaper_interval_s: 30.0
+  rm_timeout_s: 60.0                 # override with CUA_LITE_WEBHARBOR_WEBVOYAGER_RM_TIMEOUT_S

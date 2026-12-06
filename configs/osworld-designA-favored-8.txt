@@ -1,0 +1,16 @@
+# OSWorld Design-A-favored set — 8× LibreOffice Impress
+# Contract: Harbor CUA · Qwen3.5-4B+LoRA ep2 · pass@5 / n=5 concurrent per task
+# Modes: none | sequential | designA
+# Metric: Harbor session.step backend EXECUTE only (inflight=reuse for Design A)
+# Parallelism: ONE wave — 8 tasks × k=5 = 40 desktops (STANDBY≥40 on n2-32)
+# NERSC: 1×A100-80GB, max-num-seqs=64 (4B+LoRA fits; no DP)
+# Poster Table 2 cell: OSWorld. Do not edit pptx — copy-paste metrics after the run.
+
+libreoffice_impress	2cd43775-7085-45d8-89fa-9e35c0a915cf	Enable auto-save every 3min
+libreoffice_impress	ef9d12bd-bcee-4ba0-a40e-918400f43ddf	Restore left slide panel
+libreoffice_impress	9cf05d24-6bd9-4dae-8967-f67d88f5d38a	Slide 1 green background
+libreoffice_impress	edb61b14-a854-4bf5-a075-c8075c11293a	Last slide Times New Roman
+libreoffice_impress	3161d64e-3120-47b4-aaad-6a764a92493b	Slide 14 fonts 60pt / 28pt
+libreoffice_impress	5c1a6c3d-c1b3-47cb-9b01-8d1b7544ffa1	Slide 1 bold + title 44pt underline
+libreoffice_impress	4ed5abd0-8b5d-47bd-839f-cacfa15ca37a	Titles slides 2,3,5 black + underline
+libreoffice_impress	a097acff-6266-4291-9fbd-137af7ecd439	Save slides as pre.pptx on Desktop

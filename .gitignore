@@ -22,6 +22,11 @@ __pycache__/
 # Upstream checkouts and heavy caches (re-fetch with setup script)
 vendor/*
 !vendor/.gitkeep
+# OSWorld CUA TVCache vendored from G1 (SysML-only runs; refresh via scripts/osworld_tvcache/vendor_from_g1.sh)
+!vendor/cua-lite/
+!vendor/cua-lite/**
+!vendor/g1_runtime/
+!vendor/g1_runtime/**
 
 # Generated forced-parallel stress variants (rebuild with prepare_parallel_stress.py)
 variants/deep-swe-parallel-stress/
@@ -45,3 +50,9 @@ model-records/
 .tmp/
 .share-staging/
 dist/
+
+# Never commit bytecode even under vendored trees
+**/__pycache__/
+*.pyc
+vendor/**/__pycache__/
+vendor/**/*.pyc
