@@ -4,8 +4,7 @@
   python scripts/replay/poster_final.py results/replay/poster/data.json --out results/replay/poster
 
   fig_reuse    How often each cache reuses a result: share of tool calls, and of whole turns, served from cache.
-  fig_latency  Tool waiting time relative to no cache (×, lower is better): with measured cache costs and with
-               a free (zero-overhead) cache.
+  fig_latency  Tool waiting time relative to no cache (×, lower is better), with measured cache costs.
 No simulation is run; everything comes from data.json.
 """
 
@@ -121,38 +120,26 @@ def fig_reuse(d, out, fmts):
 # ------------------------------------------------------------------ figure 2: latency
 def fig_latency(d, out, fmts):
     systems = ["none", "tvcache_seq", "parallel"]
-    groups = (("main", "With measured cache costs"), ("ideal", "If the cache were free"))
-    fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.5), sharey=True)
-    vals = {}
-    for ax, (kind, title) in zip(axes, groups):
-        xs = list(range(len(systems)))
-        for x, p in zip(xs, systems):
-            v = 1.0 if p == "none" else rel(d, ALL, kind, p)
-            vals[(kind, p)] = v
-            ax.bar(x, v, 0.62, color=COLOR[p], linewidth=0)
-            ax.text(x, v, f"{v:.1f}×", ha="center", va="bottom", fontsize=12, fontweight="bold", color=INK)
-        ax.axhline(1.0, color=INK2, linewidth=0.9, linestyle="--", zorder=0)
-        ax.set_xticks(xs, ["No cache", "TVCache", "Ours"])
-        ax.tick_params(axis="x", length=0, labelsize=11, colors=INK)
-        ax.grid(axis="x", visible=False)
-        ax.set_title(title)
+    fig, ax = plt.subplots(figsize=(4.8, 3.6))
+    vals = {p: (1.0 if p == "none" else rel(d, ALL, "main", p)) for p in systems}
+    xs = list(range(len(systems)))
+    for x, p in zip(xs, systems):
+        ax.bar(x, vals[p], 0.62, color=COLOR[p], linewidth=0)
+        ax.text(x, vals[p], f"{vals[p]:.1f}×", ha="center", va="bottom", fontsize=12, fontweight="bold", color=INK)
+    ax.axhline(1.0, color=INK2, linewidth=0.9, linestyle="--", zorder=0)
     top = max(vals.values())
-    for ax in axes:
-        ax.set_ylim(0, top * 1.3)
-    axes[0].yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}×"))
-    axes[0].set_ylabel("Tool waiting time\n(× no cache, lower is better)")
-    # callouts: the comparison that matters in each panel
-    t, o = vals[("main", "tvcache_seq")], vals[("main", "parallel")]
-    axes[0].annotate("", xy=(1.9, o * 1.2), xytext=(1.36, t * 0.97),
-                     arrowprops={"arrowstyle": "->", "color": INK, "linewidth": 1.2,
-                                 "connectionstyle": "arc3,rad=-0.25"})
-    axes[0].text(1.72, (t + o) / 2 * 1.32, f"{t / o:.1f}× less\nwaiting", ha="left", va="center", fontsize=10.5,
-                 fontweight="bold", color=COLOR["parallel"])
-    ti = vals[("ideal", "tvcache_seq")]
-    axes[1].text(1, ti + top * 0.12, "global lock\nstill queues calls", ha="center", va="bottom", fontsize=9.5,
-                 color=INK2)
-    axes[1].text(2, vals[("ideal", "parallel")] + top * 0.12, "same as\nno cache", ha="center", va="bottom",
-                 fontsize=9.5, color=INK2)
+    ax.set_ylim(0, top * 1.3)
+    ax.set_xticks(xs, ["No cache", "TVCache", "Ours"])
+    ax.tick_params(axis="x", length=0, labelsize=11, colors=INK)
+    ax.grid(axis="x", visible=False)
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}×"))
+    ax.set_ylabel("Tool waiting time\n(× no cache, lower is better)")
+    ax.set_title("Tool waiting time vs. no cache")
+    t, o = vals["tvcache_seq"], vals["parallel"]
+    ax.annotate("", xy=(1.9, o * 1.2), xytext=(1.36, t * 0.97),
+                arrowprops={"arrowstyle": "->", "color": INK, "linewidth": 1.2, "connectionstyle": "arc3,rad=-0.25"})
+    ax.text(1.68, (t + o) / 2 * 1.32, f"{t / o:.1f}× less\nwaiting", ha="left", va="center", fontsize=10.5,
+            fontweight="bold", color=COLOR["parallel"])
     fig.tight_layout()
     save(fig, out, "fig_latency", fmts)
 
