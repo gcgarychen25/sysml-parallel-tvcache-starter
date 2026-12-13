@@ -1,0 +1,3 @@
+# Exclude editor/agent-only dotfiles from `git archive` submission zips
+.cursorrules export-ignore
+.gitattributes export-ignore

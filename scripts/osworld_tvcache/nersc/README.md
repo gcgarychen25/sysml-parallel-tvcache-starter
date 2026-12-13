@@ -4,8 +4,8 @@ Copied from G1 Stage-1 (`serve_slora_vllm.py` + `serve_node.sh` + `dp_router.py`
 
 ## Locked model
 
-- Base: `/pscratch/sd/g/gc558/g1-scalecua211/Qwen3.5-4B`
-- Active LoRA: **ep2** = `/pscratch/sd/g/gc558/g1-stage1-gen/runs/stage1-gpt55-5k-2ep-r64-p2/adapter`
+- Base: `${OSWORLD_PSCRATCH_ROOT}/g1-scalecua211/Qwen3.5-4B` (override via `OSWORLD_MODEL_DIR`)
+- Active LoRA: **ep2** = `${OSWORLD_PSCRATCH_ROOT}/g1-stage1-gen/runs/stage1-gpt55-5k-2ep-r64-p2/adapter` (override via `OSWORLD_EP2_DIR`)
 - Endpoint: CUA-Lite `/generate` (not OpenAI chat)
 
 ## Launch (on Perlmutter, after MFA/`sshproxy`)

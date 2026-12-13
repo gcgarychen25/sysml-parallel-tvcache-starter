@@ -1,5 +1,7 @@
 # Experiment A — workload characterization
 
+> **Grader entry:** root [`README.md`](../README.md) Results tables. This file is the full Exp A cell log (+ Exp B/C / OSWorld appendices).
+
 **Mode:** `none` (no TVCache) · **Models:** `Qwen/Qwen3.5-9B` (A0–A2) · `Qwen/Qwen3.8-27B` (A3/A3b/B1/T1–T2) · `Qwen/Qwen3.8-Flash-Next-FP8` (B2 skipped) · **Reproduce:** root `README.md`  
 **How to extend:** add one row to **Cells** (+ optional one-line note under **Notes**). Published pack: `artifacts/expA-traces-A0-A2.zip` (unzip at repo root). Local full runs stay in gitignored `jobs/` / `results/`.
 
@@ -11,7 +13,7 @@
 | **Agent / harness** | Who emits tools inside the sandbox | **Pi** = `LoopbackPi` (default Exp A / **T1–T2**). **Mini-SWE** = `LoopbackMiniSwe` (**B1 only**) |
 | **Task suite** | Benchmark folders Harbor loads | **DeepSWE** = `variants/deep-swe-setup/` (A0–A3b, B1). **TMax** = `variants/tmax-easy/` (**T1–T2** only) |
 
-**DeepSWE is a task suite, not a harness.** Saying “DeepSWE failed” means those SWE tasks stayed reward 0 on the same Pi path — not that we used a DeepSWE agent. **T1/T2** = same **Harbor + Pi** path, different (easier) **TMax** tasks. Env: `SYSML_HARBOR_AGENT=pi` in `configs/models/qwen3.8-27b-tmax-easy*-pi.env.example`.
+**DeepSWE is a task suite, not a harness.** Saying “DeepSWE failed” means those SWE tasks stayed reward 0 on the same Pi path — not that we used a DeepSWE agent. **T1/T2** = same **Harbor + Pi** path, different (easier) **TMax** tasks. Env: `SYSML_HARBOR_AGENT=pi` in `configs/models/qwen3.8-27b-tmax-easy-pi.env.example` / `configs/models/qwen3.8-27b-tmax-easy10-pi.env.example`.
 
 ---
 
@@ -109,5 +111,5 @@ Separate from TMax/`run_experiment.sh`. Harbor + CUA on GCP probe `sysml-tvcache
 | sequential | **≈1.2%** | **≈1.0%** | ≈2619s |
 | Design A | **≈14.4%** (durable ≈1.6% + inflight ≈12.8%) | **≈13.2%** (−310s vs CF) | ≈2033s |
 
-Poster primary = hit rate + tool-wait saved (not absolute backend vs none). Runners: `scripts/osworld_tvcache/`. Do **not** edit the pptx for label text — call the cell **OSWorld** in copy-paste.
+Poster primary = hit rate + tool-wait saved (not absolute backend vs none). Runners: `scripts/osworld_tvcache/`.
 

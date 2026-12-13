@@ -1,3 +1,4 @@
+<!-- Optional isolation track — not required for Tables 1–2. -->
 # Terminal-Bench on Perlmutter
 
 This runner uses Terminus 2 with Qwen3.8-27B BF16 on one four-A100 node. It runs ten easy tasks with ten attempts per task and three concurrent trials. Tool-result caching is disabled for baseline collection.

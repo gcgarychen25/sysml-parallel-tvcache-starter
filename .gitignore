@@ -32,10 +32,10 @@ vendor/*
 variants/deep-swe-parallel-stress/
 
 # Local experiment evidence (gitignored; not on origin)
-jobs/
-results/
-rollouts/
-logs/
+/jobs/
+/results/
+/rollouts/
+/logs/
 *.log
 model-records/
 *-model-records/

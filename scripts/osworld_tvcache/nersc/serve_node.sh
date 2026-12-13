@@ -7,11 +7,12 @@ WORK="${1:?work dir}"
 cd "$WORK"
 PORT=18186
 BASE_PORT=18190
-VLLM_PY="/pscratch/sd/g/gc558/g1-opd/flash-next-smoke/env-034/bin/python"
-MODEL_DIR="/pscratch/sd/g/gc558/g1-scalecua211/Qwen3.5-4B"
-EP1_DIR="/pscratch/sd/g/gc558/g1-stage1-gen/runs/stage1-gpt55-5k-2ep-r64-p1/checkpoints/checkpoint-157"
-CKPT240_DIR="/pscratch/sd/g/gc558/g1-stage1-gen/runs/stage1-gpt55-5k-2ep-r64-p2/checkpoints/checkpoint-240"
-EP2_DIR="/pscratch/sd/g/gc558/g1-stage1-gen/runs/stage1-gpt55-5k-2ep-r64-p2/adapter"
+PSCRATCH_ROOT="${OSWORLD_PSCRATCH_ROOT:-${SCRATCH:-/pscratch/sd/<letter>/<user>}}"
+VLLM_PY="${OSWORLD_VLLM_PY:-${PSCRATCH_ROOT}/g1-opd/flash-next-smoke/env-034/bin/python}"
+MODEL_DIR="${OSWORLD_MODEL_DIR:-${PSCRATCH_ROOT}/g1-scalecua211/Qwen3.5-4B}"
+EP1_DIR="${OSWORLD_EP1_DIR:-${PSCRATCH_ROOT}/g1-stage1-gen/runs/stage1-gpt55-5k-2ep-r64-p1/checkpoints/checkpoint-157}"
+CKPT240_DIR="${OSWORLD_CKPT240_DIR:-${PSCRATCH_ROOT}/g1-stage1-gen/runs/stage1-gpt55-5k-2ep-r64-p2/checkpoints/checkpoint-240}"
+EP2_DIR="${OSWORLD_EP2_DIR:-${PSCRATCH_ROOT}/g1-stage1-gen/runs/stage1-gpt55-5k-2ep-r64-p2/adapter}"
 
 export HF_HUB_OFFLINE=1
 export TRANSFORMERS_OFFLINE=1

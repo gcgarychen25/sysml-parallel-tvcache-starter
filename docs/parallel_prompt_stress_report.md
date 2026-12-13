@@ -4,7 +4,7 @@
 
 **Mode:** no TVCache · **Model:** `mlx-community/Qwen3-4B-Instruct-2507-4bit` (local MLX OpenAI server) · **Agent:** `MultitoolPi` (deleted after cleanup; traces kept)  
 **Harness:** Multitool / forced-parallel Pi (`MultitoolLoopbackPi` / `--parallel-test`) — **not** the stock Exp A Pi prompt, and **not** Mini-SWE.  
-**Tasks:** stock DeepSWE Harbor corpus (`configs/experiment-tasks-deepswe-all.txt` = **113** tasks) unless a cell says happy-dom-only.  
+**Tasks:** stock DeepSWE Harbor corpus (**113** tasks listed locally from `vendor/deep-swe/tasks/`) unless a cell says happy-dom-only.  
 **Forced-parallel intervention:** prepend “emit as many independent tool calls as possible in the same assistant turn” (target 5–10+ on explore turns).  
 **Status:** full-corpus forced-parallel wave **stopped mid-run** (~41/113 attempted) after OOM / MLX instability cleanup.
 
@@ -89,7 +89,7 @@ Each row is **one task = one session**. **Tools/turn** is the sequence of tool-c
 
 **Missing / empty session:** `fastapi-deprecation-response-headers`
 
-**Not yet run:** 72 remaining tasks from `httpx-deterministic-cookie-store` … end of `experiment-tasks-deepswe-all.txt`.
+**Not yet run:** 72 remaining tasks from `httpx-deterministic-cookie-store` … end of the 113-task DeepSWE corpus.
 
 ---
 

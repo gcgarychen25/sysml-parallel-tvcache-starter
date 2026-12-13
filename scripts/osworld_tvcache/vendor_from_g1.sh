@@ -2,7 +2,7 @@
 # Copy G1 CUA-Lite + runtime into SysML vendor/ (does not modify G1).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-G1_ROOT="${G1_ROOT:-/Users/garychen/Documents/ChatGPT/G1}"
+G1_ROOT="${G1_ROOT:?Set G1_ROOT to your local G1 checkout path}"
 PINNED_LITE="${G1_ROOT}/artifacts/lite-scalecua-overfit-five-preflight/pinned-cua/lite"
 RUNTIME="${G1_ROOT}/g1/runtime"
 CONTRACTS="${G1_ROOT}/g1/contracts"

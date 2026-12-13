@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-import mlx.core as mx
-import mlx.nn as nn
+import pytest
+
+mx = pytest.importorskip("mlx.core")
+nn = pytest.importorskip("mlx.nn")
 
 from terminal_bench_grpo.mlx.grpo import cache_step_summary, grpo_lora_step
 

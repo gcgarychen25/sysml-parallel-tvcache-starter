@@ -5,6 +5,12 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
+import pytest
+
+pytest.importorskip("yaml")
+pytest.importorskip("httpx")
+pytest.importorskip("tvclient")
+
 from terminal_bench_grpo.mlx.rollout import parse_bash_command, run_mlx_measurement
 from terminal_bench_grpo.tb_tasks import TbTask
 
