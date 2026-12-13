@@ -3,11 +3,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from scripts.prepare_task import prepare_setup_variant
 
 
 def test_setup_variant_strips_image_and_adds_preamble(tmp_path: Path) -> None:
     src = Path("vendor/deep-swe/tasks/httpx-streaming-json-iteration")
+    if not (src / "task.toml").is_file():
+        pytest.skip("requires vendor/deep-swe checkout (run bash scripts/setup_repositories.sh)")
     dst = tmp_path / "httpx-streaming-json-iteration"
     summary = prepare_setup_variant(
         src,
