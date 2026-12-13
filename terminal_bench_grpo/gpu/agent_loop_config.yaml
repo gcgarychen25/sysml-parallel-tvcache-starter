@@ -1,0 +1,2 @@
+- name: terminal_bench
+  _target_: terminal_bench_grpo.gpu.agent_loop.TerminalBenchAgentLoop

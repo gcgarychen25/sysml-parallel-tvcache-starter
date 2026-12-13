@@ -87,6 +87,10 @@ docs/
   tvcache-final-poster.pptx                editable final poster
   tvcache-midpoint-poster-v42.pptx         design-source deck (Design A/B/C)
 parallel_tvcache/         Harbor/Pi adapters, model transport, measurement, cache prototype
+terminal_bench_grpo/      terminal-bench GRPO, separate from the Harbor wave
+  gpu/                    veRL trainer. This is the GPU run
+  mlx/                    Apple MLX LoRA run. 4-bit Qwen, local
+  grpo/                   shared reward, advantages, and cache
 variants/
   deep-swe-setup/         DeepSWE setup-in-instruction tasks (A0–A3b, B1)
   tmax-easy/              TMax short+bash-only tasks (T1–T2 pipeline proof)
@@ -108,6 +112,9 @@ scripts/
   download_qwen3_5_9b.py      optional: pull weights onto NERSC
   analyze_characterization_wave.sh   parallel-turn fraction for a job prefix
   check_trial.py              post-trial check used by the wave
+  gpu/run_tb_grpo.sh          GPU GRPO via veRL, cache off then cache on
+  gpu/run_tb_grpo_nersc.sbatch  Perlmutter job for that GPU trainer
+  mlx/run_tb_grpo.sh          Apple MLX GRPO. Short by default; see the script for the 10-epoch run
   run_one.sh                  optional local smoke only (k=1 n=1; not the experiment path)
   demo_cache.py               unwired in-memory cache demo
 vendor/                   deep-swe, tvcache-rust, tvclient (gitignored)
@@ -132,6 +139,16 @@ At run time the agent only gets **`instruction.md` + a live container**. Harbor 
 **Our DeepSWE variants** (`variants/deep-swe-setup/tasks/<id>/`): copy the official task, keep `tests/` the same, then (1) clear `/app` in the agent image and (2) prepend clone/install steps to `instruction.md`. Build more with `scripts/prepare_task.py <task_id> --setup-as-agent-actions`.
 
 **TMax easy** (`variants/tmax-easy/tasks/<id>/`): short+bash-only extracts used for **T1/T2** to prove the Harbor+Pi+NERSC path when DeepSWE stays reward 0 (task hardness). See `variants/tmax-easy/README.md`.
+
+## Terminal-bench GRPO
+
+This trainer is not the Harbor wave. The GPU run is `scripts/gpu/`. Submit it with `sbatch -A "$GPU_ACCOUNT" scripts/gpu/run_tb_grpo_nersc.sbatch` after setting `TB_CONTAINER_MANAGER` to a container-manager checkout. `terminal_bench_grpo/mlx/` is the Apple MLX LoRA run: 4-bit Qwen, 13 tasks, 8 rollouts, 10 epochs. `terminal_bench_grpo/grpo/` is the shared scoring and cache code these paths call.
+
+CPU checks, from the repo root after `vendor/tvclient` is installed:
+
+```bash
+PYTHONPATH=.:vendor/tvclient python -m pytest tests/test_tb_grpo.py tests/test_terminal_bench_live_cache.py
+```
 
 ## Install
 

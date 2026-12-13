@@ -1,0 +1,68 @@
+# Terminal-bench GRPO, Qwen3-4B. Paper Table 1 and Appendix C:
+# 95 medium tasks, batch 4, 8 rollouts, 10 epochs, max rollout 2048, GRPO in veRL.
+# norm_adv_by_std_in_grpo is false so advantages are group-mean centered.
+# veRL v0.5.0 (vendor/verl @ 8fdc4d3). The TVCache server is not started here.
+
+hydra:
+  searchpath:
+    - file://vendor/verl/verl/trainer/config
+
+defaults:
+  - ppo_trainer
+  - _self_
+
+algorithm:
+  adv_estimator: grpo
+  norm_adv_by_std_in_grpo: false
+  use_kl_in_reward: false
+
+data:
+  train_batch_size: 4
+  max_prompt_length: 2048
+  max_response_length: 2048
+  return_raw_chat: true
+  filter_overlong_prompts: true
+  truncation: error
+
+actor_rollout_ref:
+  model:
+    path: Qwen/Qwen3-4B-Instruct-2507
+  actor:
+    optim:
+      lr: 1.0e-6
+    ppo_mini_batch_size: 4
+    ppo_micro_batch_size_per_gpu: 1
+    use_kl_loss: true
+    kl_loss_coef: 0.001
+    kl_loss_type: low_var_kl
+  rollout:
+    name: sglang
+    n: 8
+    temperature: 1.0
+    gpu_memory_utilization: 0.5
+    tensor_model_parallel_size: 2
+    multi_turn:
+      enable: true
+      max_assistant_turns: 16
+      max_tool_response_length: 1024
+      format: hermes
+      tool_config_path: terminal_bench_grpo/gpu/bash_tool_config.yaml
+    agent:
+      # One worker so the k rollouts share Design A's in-flight map.
+      num_workers: 1
+      agent_loop_config_path: terminal_bench_grpo/gpu/agent_loop_config.yaml
+
+trainer:
+  total_epochs: 10
+  n_gpus_per_node: 2
+  nnodes: 1
+  project_name: tvcache-terminal-bench
+  experiment_name: tb-grpo-4b
+  logger: [console]
+  val_before_train: false
+  test_freq: -1
+  save_freq: -1
+
+custom_reward_function:
+  path: terminal_bench_grpo/grpo/reward.py
+  name: compute_score

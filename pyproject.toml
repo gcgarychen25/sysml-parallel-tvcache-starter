@@ -13,7 +13,7 @@ dependencies = []
 dev = ["pytest>=8", "pytest-asyncio>=0.23"]
 
 [tool.setuptools.packages.find]
-include = ["parallel_tvcache*"]
+include = ["parallel_tvcache*", "terminal_bench_grpo*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

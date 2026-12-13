@@ -1,0 +1,16 @@
+tools:
+  - class_name: terminal_bench_grpo.gpu.verl_bash_tool.BashTool
+    config:
+      type: native
+    tool_schema:
+      type: function
+      function:
+        name: bash
+        description: Run one shell command in the task sandbox.
+        parameters:
+          type: object
+          properties:
+            command:
+              type: string
+              description: The shell command.
+          required: ["command"]
