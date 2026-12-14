@@ -177,6 +177,22 @@ screen -dmS desA bash scripts/run_experiment.sh parallel
 
 ---
 
+## Replay simulator (offline Exp B/C, ablations, latency regime, larger model)
+
+Replay cache-OFF logs through every cache design offline, as a paired Table 2 with no new NERSC wave. Validated against live Exp B/C (hit counts within the simulated 90% range) and calibrated on their gateway timings (`--profile tmax8-mac`). Full guide and results: **`docs/replay_simulator.md`**.
+
+```bash
+unzip -o artifacts/tmax8-matched-traces-none-seq-desA.zip -d .
+python scripts/replay/extract_calls.py --prefix tmax-qwen38-27b-easy10-t100-xh \
+    --tasks configs/experiment-tasks-tmax-easy8.txt --out results/replay/tmax8-none        # check: 15.0% (40/267)
+python scripts/replay/extract_calls.py --prefix tmax-qwen38-27b-easy8-tvcache-desA-t100-xh --out results/replay/tmax8-desA
+python scripts/replay/check_vs_live.py results/replay/tmax8-desA --preset design_a          # expect PASS
+python scripts/replay/simulate.py results/replay/tmax8-none --ablations --profile tmax8-mac  # → sim/report.md
+python scripts/replay/latency_regime.py --profile tmax8-mac --workload TMax-8=results/replay/tmax8-none \
+    --cache-run results/replay/tmax8-desA --out results/replay/regime                       # N6 diagnostic
+# k=10 sim-trace packs: scripts/replay/import_simtrace.py
+```
+
 ## References
 
 - Assignment handout: [`docs/project_assignment.pdf`](docs/project_assignment.pdf)
