@@ -1,6 +1,6 @@
 # Parallel Tool-Value Cache — Design Writeup & Raw Log Schema
 
-This document addresses the architecture, storage, lookup, correctness, and raw-log deliverables in [`docs/project_assignment.pdf`](project_assignment.pdf).
+This document addresses the architecture, storage, lookup, correctness, and raw-log deliverables for the CS 5470 Parallel Tool-Value Caching project.
 
 ---
 
@@ -73,7 +73,7 @@ We report four complementary metrics:
 
 ## 5. Documented Raw Log Schema
 
-Our archived and live logs capture every field requested in `docs/project_assignment.pdf`:
+Our archived and live logs capture every requested tool-call, turn, timing, and cache-outcome field:
 
 ### 5.1 Gateway Event Log (`tvcache-metrics.jsonl`)
 

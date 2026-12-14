@@ -1,3 +1,8 @@
-# Exclude editor/agent-only dotfiles from `git archive` submission zips
+# Exclude editor/agent-only dotfiles and internal/historical docs from `git archive` submission zips
 .cursorrules export-ignore
 .gitattributes export-ignore
+archive export-ignore
+docs/poster_fig4_fig5_update.md export-ignore
+docs/parallel_prompt_stress_report.md export-ignore
+docs/workload_characterization_report.md export-ignore
+docs/project_assignment.pdf export-ignore
