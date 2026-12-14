@@ -18,7 +18,7 @@ The TA flagged Fig. 4 (simulated replay, TVCache vs ours) as possibly unfair. Ch
 - **Fig. 5 (`fig_latency`)**: a ladder, No cache → TVCache → TVCache, no lock → Ours, no joins → Ours, with CIs. The "2.0× less waiting" arrow is gone. A footnote is generated from the data: whether every cache is slower than no cache, and how much of the gap is the lock.
 - `fig4_fig5_numbers.md`: every number on both figures with CIs, for the poster text.
 - `--baseline tvcache_nolock` compares ours to TVCache with the same executor instead of TVCache as deployed.
-- An old `data.json` still works. You get point estimates only, and the figures say so. Interim versions from the current data are in `results/replay/poster_v5_interim/`.
+- An old `data.json` still works. You get point estimates only, and the figures say so. (Local output directories under `results/` are gitignored and not committed to the repository.)
 
 ## Re-run (where the WildClaw slice dirs live, e.g. NERSC)
 

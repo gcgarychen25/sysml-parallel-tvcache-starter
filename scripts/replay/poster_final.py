@@ -35,6 +35,7 @@ COLOR = {"none": "#9c9c9c", "tvcache_seq": "#f47230", "tvcache_nolock": "#f9a57c
 JOIN = "#a9cdf5"  # in-flight joins (lighter blue, hatched)
 LABEL = {"none": "No cache", "tvcache_seq": "TVCache", "tvcache_nolock": "TVCache, no gateway lock",
          "parallel_nocoalesce": "Ours, no in-flight joins", "parallel": "Parallel TVCache (ours)"}
+SHORT_LABEL = {"tvcache_seq": "TVCache", "tvcache_nolock": "TVCache (no lock)"}
 LADDER = [  # Fig. 5 order: each step changes one thing
     ("none", "No\ncache"),
     ("tvcache_seq", "TVCache\n(gateway lock)"),
@@ -106,21 +107,24 @@ class Stats:
     def __init__(self, d, ds, systems, n_boot: int, seed: int):
         self.d, self.ds = d, ds
         pts = {p: R(d, ds, "main", p).get("per_task") for p in systems}
-        self.boot = all(pts.values()) and n_boot > 0
+        self.has_per_task = all(pts.values())
         self.point, self.samples = {}, {}
-        if not self.boot:
+        tasks = sorted(set.intersection(*(set(v) for v in pts.values()))) if self.has_per_task else []
+        self.boot = bool(tasks) and n_boot > 0
+        if not tasks:
             return
-        tasks = sorted(set.intersection(*(set(v) for v in pts.values())))
-        rng = np.random.default_rng(seed)
-        idx = rng.integers(0, len(tasks), size=(n_boot, len(tasks)))  # same resample for every system: paired
+        idx = np.random.default_rng(seed).integers(0, len(tasks), size=(n_boot, len(tasks))) if self.boot else None
         with np.errstate(invalid="ignore", divide="ignore"):
             for p, pt in pts.items():
                 a = np.array([pt[t] for t in tasks], dtype=float)
                 tot = a.sum(axis=0, keepdims=True)
-                bs = a[idx].sum(axis=1)
+                bs = a[idx].sum(axis=1) if idx is not None else None
                 for m, f in self.METRICS.items():
-                    self.point[(p, m)] = float(f(tot)[0])
-                    self.samples[(p, m)] = f(bs)
+                    val = float(f(tot)[0])
+                    if np.isfinite(val):
+                        self.point[(p, m)] = val
+                    if bs is not None:
+                        self.samples[(p, m)] = f(bs)
 
     def value(self, p, m):
         if (p, m) in self.point:
@@ -146,12 +150,13 @@ class Stats:
             return va - vb, None
         s = self.samples[(a, m)] - self.samples[(b, m)]
         s = s[np.isfinite(s)]
-        return va - vb, (float(np.percentile(s, 2.5)), float(np.percentile(s, 97.5)))
+        return va - vb, (float(np.percentile(s, 2.5)), float(np.percentile(s, 97.5))) if len(s) else None
 
 
 # ------------------------------------------------------------------ rows and labels
 def rows_for(d):
     present = set(d["results"])
+    n_slices = len(d.get("slices") or [])
     out, pending = [], None
     for k, t in ROWS:
         if k is None:
@@ -160,6 +165,8 @@ def rows_for(d):
             if pending:
                 out.append(pending)
                 pending = None
+            if k == ALL and n_slices and n_slices != 8:
+                t = f"All {n_slices} slices (pooled)" if n_slices > 1 else "All (pooled)"
             out.append((k, t))
     known = {k for k, _ in ROWS}
     extra = [s for s in d.get("slices", []) if s not in known and s in present]
@@ -193,6 +200,10 @@ def pct(v, digits=1):
     return "—" if v is None else f"{100 * v:.{digits}f}%"
 
 
+def _err(val: float, ci: tuple[float, float]) -> list[list[float]]:
+    return [[max(0.0, val - ci[0])], [max(0.0, ci[1] - val)]]
+
+
 # ------------------------------------------------------------------ Fig. 4: reuse
 def fig_reuse(d, out, fmts, base, ours, n_boot, seed):
     rows = rows_for(d)
@@ -218,8 +229,7 @@ def fig_reuse(d, out, fmts, base, ours, n_boot, seed):
             ax.barh(yb, vb, h * 0.92, color=COLOR[base], linewidth=0)
             cb = st.ci(base, m)
             if cb:
-                ax.errorbar(vb, yb, xerr=[[vb - cb[0]], [cb[1] - vb]], fmt="none", ecolor=INK, elinewidth=0.9,
-                            capsize=2)
+                ax.errorbar(vb, yb, xerr=_err(vb, cb), fmt="none", ecolor=INK, elinewidth=0.9, capsize=2)
             ax.text(max(vb, cb[1] if cb else 0), yb, f" {pct(vb)}", va="center", fontsize=8.5, color=INK,
                     fontweight=bold)
             # ours: stored hits + in-flight joins
@@ -234,14 +244,13 @@ def fig_reuse(d, out, fmts, base, ours, n_boot, seed):
                         linewidth=0)
             co = st.ci(ours, m)
             if co:
-                ax.errorbar(vo, yo, xerr=[[vo - co[0]], [co[1] - vo]], fmt="none", ecolor=INK, elinewidth=0.9,
-                            capsize=2)
+                ax.errorbar(vo, yo, xerr=_err(vo, co), fmt="none", ecolor=INK, elinewidth=0.9, capsize=2)
             ax.text(max(vo, co[1] if co else 0), yo, f" {pct(vo)}", va="center", fontsize=8.5, color=INK,
                     fontweight=bold)
             top = max(top, vb, vo, cb[1] if cb else 0, co[1] if co else 0)
         top = top or 0.01
         ax.set_xlim(0, top * 1.28)
-        step = 0.005 if top < 0.03 else (0.01 if top < 0.06 else 0.02)
+        step = 0.005 if top < 0.03 else (0.01 if top < 0.06 else (0.02 if top < 0.14 else 0.05))
         ax.xaxis.set_major_locator(MultipleLocator(step))
         ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{100 * v:g}%"))
         ax.set_title(title, pad=18)
@@ -270,9 +279,14 @@ def fig_reuse(d, out, fmts, base, ours, n_boot, seed):
     ax.set_xlim(lo - 0.12 * span, hi + 0.12 * span)
     ax.xaxis.set_major_locator(plt.MaxNLocator(5))
     ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{100 * v:+.1f}" if abs(v) > 1e-12 else "0"))
-    ax.set_title("(c) Ours − TVCache", pad=18)
-    ax.text(0, 1.012, "percentage points" + (", 95% CI" if booted else " (no CIs: old data.json)"),
-            transform=ax.transAxes, fontsize=9, color=INK2, va="bottom")
+    ax.set_title(f"(c) Ours − {SHORT_LABEL.get(base, LABEL[base])}", pad=18)
+    if booted:
+        sub_c = "percentage points, 95% CI"
+    elif n_boot <= 0:
+        sub_c = "percentage points (no CIs: --boot 0)"
+    else:
+        sub_c = "percentage points (no CIs: old data.json)"
+    ax.text(0, 1.012, sub_c, transform=ax.transAxes, fontsize=9, color=INK2, va="bottom")
     ax.grid(axis="y", visible=False)
     ax.tick_params(axis="y", length=0)
     # shared row decoration
@@ -313,10 +327,12 @@ def fig_latency(d, out, fmts, n_boot, seed):
     top = 1.0
     for x, (p, _) in zip(xs, systems):
         v = vals[p]
+        if v is None:
+            continue
         ax.bar(x, v, 0.62, color=COLOR[p], linewidth=0)
         ci = st.ci(p, "wait") if p != "none" else None
         if ci:
-            ax.errorbar(x, v, yerr=[[v - ci[0]], [ci[1] - v]], fmt="none", ecolor=INK, elinewidth=0.9, capsize=3)
+            ax.errorbar(x, v, yerr=_err(v, ci), fmt="none", ecolor=INK, elinewidth=0.9, capsize=3)
         hi = max(v, ci[1] if ci else 0)
         ax.annotate(f"{v:.1f}×", (x, hi), xytext=(0, 4), textcoords="offset points", ha="center", va="bottom",
                     fontsize=11.5, fontweight="bold", color=INK)
@@ -333,9 +349,9 @@ def fig_latency(d, out, fmts, n_boot, seed):
     if all((vals[p] or 0) > 1.0 for p in cache_sys):
         lines.append("Every cache setting waits longer than no cache: per-call overhead and snapshots cost more "
                      "than reuse saves at these tool latencies.")
-    if "tvcache_nolock" in vals and "tvcache_seq" in vals and "parallel" in vals:
-        lines.append(f"Removing the gateway lock: {vals['tvcache_seq']:.1f}× → {vals['tvcache_nolock']:.1f}×. "
-                     f"Our keys + in-flight joins on top: {vals['tvcache_nolock']:.1f}× → {vals['parallel']:.1f}×.")
+    if all(vals.get(k) is not None for k in ("tvcache_nolock", "tvcache_seq", "parallel")):
+        lines.append(f"Removing the gateway lock: {vals['tvcache_seq']:.1f}× to {vals['tvcache_nolock']:.1f}×. "
+                     f"Our keys + in-flight joins on top: {vals['tvcache_nolock']:.1f}× to {vals['parallel']:.1f}×.")
     if lines:
         fig.text(0.02, -0.01, "\n".join(lines), ha="left", va="top", fontsize=8.5, color=INK2, wrap=True)
     fig.tight_layout()
@@ -351,11 +367,12 @@ def numbers(d, out, base, ours, stats, lat_stats, lat_vals):
         f = (lambda v: f"{100 * v:+.1f}") if pp else (lambda v: f"{100 * v:.1f}%")
         return f" [{f(ci[0])}, {f(ci[1])}]"
 
+    b_hdr = SHORT_LABEL.get(base, LABEL[base])
     L = ["# Fig. 4 / Fig. 5 numbers (simulated replay, WildClawBench)", "",
          f"Baseline: {LABEL[base]} · ours: {LABEL[ours]} · brackets: 95% task-bootstrap CI "
          "(difference columns are paired).", "",
-         "| Slice | Tasks · runs · calls | TVCache call hit | Ours call hit | ours: stored | ours: in-flight | "
-         "Δ call hit (pp) | TVCache full-turn | Ours full-turn | Δ full-turn (pp) |",
+         f"| Slice | Tasks · runs · calls | {b_hdr} call hit | Ours call hit | ours: stored | ours: in-flight | "
+         f"Δ call hit (pp) | {b_hdr} full-turn | Ours full-turn | Δ full-turn (pp) |",
          "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for k, t in rows_for(d):
         if k is None:
@@ -371,15 +388,29 @@ def numbers(d, out, base, ours, stats, lat_stats, lat_vals):
             f"{pct(s.value(ours, 'turn'))}{ci_txt(s.ci(ours, 'turn'))} | "
             f"{'—' if dt is None else f'{100 * dt:+.1f}'}{ci_txt(dtci, True)} |")
     if all(s.boot for s in stats.values()):
-        sig = [t for k, t in rows_for(d) if k and (stats[k].diff(ours, base, "call")[1] or (0, 0))[0] > 0]
-        tie = [t for k, t in rows_for(d) if k and (stats[k].diff(ours, base, "turn")[1] or (0, 0))[0] <= 0]
+        sig, tie, lower = [], [], []
+        for k, t in rows_for(d):
+            if not k:
+                continue
+            _, cci = stats[k].diff(ours, base, "call")
+            if cci and cci[0] > 0:
+                sig.append(t)
+            _, tci = stats[k].diff(ours, base, "turn")
+            if tci and tci[0] <= 0 <= tci[1]:
+                tie.append(t)
+            elif tci and tci[1] < 0:
+                lower.append(t)
         L += ["", f"Call hit, ours higher with the 95% CI above 0: {', '.join(sig) or 'none'}.",
               f"Full-turn hit, CI includes 0 (no clear difference): {', '.join(tie) or 'none'}."]
-    else:
+        if lower:
+            L.append(f"Full-turn hit, {b_hdr} higher with the 95% CI below 0: {', '.join(lower)}.")
+    elif not any(s.has_per_task for s in stats.values()):
         L += ["", "No CIs: this data.json has no per-task counts. Re-run poster_experiments.py to get them."]
+    else:
+        L += ["", "No CIs: bootstrap disabled (--boot 0)."]
     L += ["", "## Fig. 5 ladder (All slices pooled)", "", "| System | Tool wait vs no cache | 95% CI |", "|---|---:|---:|"]
     for p, _ in LADDER:
-        if p in lat_vals:
+        if p in lat_vals and lat_vals[p] is not None:
             ci = lat_stats.ci(p, "wait") if p != "none" else None
             L.append(f"| {LABEL[p]} | {lat_vals[p]:.2f}× | {'' if not ci else f'{ci[0]:.2f}–{ci[1]:.2f}×'} |")
     (out / "fig4_fig5_numbers.md").write_text("\n".join(L) + "\n")

@@ -179,7 +179,7 @@ screen -dmS desA bash scripts/run_experiment.sh parallel
 
 ## Replay simulator (offline Exp B/C, ablations, latency regime, larger model)
 
-Replay cache-OFF logs through every cache design offline, as a paired Table 2 with no new NERSC wave. Validated against live Exp B/C (hit counts within the simulated 90% range) and calibrated on their gateway timings (`--profile tmax8-mac`). Full guide and results: **`docs/replay_simulator.md`**.
+Replay cache-OFF logs through every cache design offline, as a paired Table 2 with no new NERSC wave. Validated against live Exp B/C (hit counts within the simulated 90% range) and calibrated on their gateway timings (`--profile tmax8-mac`). Full guide and results: [`docs/replay_simulator.md`](docs/replay_simulator.md) (fair-comparison ablation & CI update for poster Figs. 4–5: [`docs/poster_fig4_fig5_update.md`](docs/poster_fig4_fig5_update.md)).
 
 ```bash
 unzip -o artifacts/tmax8-matched-traces-none-seq-desA.zip -d .

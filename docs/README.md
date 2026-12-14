@@ -7,6 +7,7 @@ Root [`README.md`](../README.md) is the grader entrypoint. The final poster is e
 | [`design_writeup.md`](design_writeup.md) | Storage/lookup design comparison, Design A justification, and documented raw log schema |
 | [`workload_characterization_report.md`](workload_characterization_report.md) | Full Exp A/B/C + OSWorld cell log |
 | [`replay_simulator.md`](replay_simulator.md) | Calibrated trace-driven TVCache & WildClawBench replay simulator (`parallel_tvcache/replay_sim/`) |
+| [`poster_fig4_fig5_update.md`](poster_fig4_fig5_update.md) | Fair-comparison ablation ladder, stored vs. in-flight split, and bootstrap CIs for poster Figs. 4–5 |
 | [`replay_analysis.md`](replay_analysis.md) | First-turn reuse, rollout-count scaling, and history-key safety analysis (`parallel_tvcache/replay/`) |
 | [`parallel_prompt_stress_report.md`](parallel_prompt_stress_report.md) | Forced Multitool emission stress tests (separate from natural Exp A) |
 | [`project_assignment.pdf`](project_assignment.pdf) | Course project assignment handout |
