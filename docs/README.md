@@ -20,4 +20,4 @@ Root [`README.md`](../README.md) is the grader entrypoint, and the final poster 
 | `fig_reuse_vs_rollouts.png` | Replay: first-turn reuse scaling with concurrent rollouts *k* |
 | `fig_reuse_safety.png` | Replay: stateful history-keyed vs. unsafe history-free cache |
 
-Runner docs: [`scripts/osworld_tvcache/README.md`](../scripts/osworld_tvcache/README.md) · [`scripts/terminal_bench/README.md`](../scripts/terminal_bench/README.md) · [`variants/tmax-easy/README.md`](../variants/tmax-easy/README.md)
+Runner docs: [`scripts/osworld_tvcache/README.md`](../scripts/osworld_tvcache/README.md) · [`scripts/terminal_bench/README.md`](../scripts/terminal_bench/README.md)

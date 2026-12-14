@@ -5,9 +5,9 @@ Cache tool results by stateful trajectory prefix across concurrent rollouts, the
 | | |
 | --- | --- |
 | **Course** | CS5470 Systems for ML · Team 39 (Saifei Liao, Guohao Chen, Duc Anh Than, Troy Wu) |
-| **Code** | This repository (`main`) |
+| **Code** | This repository ([GitHub `main`](https://github.com/gcgarychen25/sysml-parallel-tvcache-starter)) |
 | **Poster** | [`tvcache-final-poster-team39.pdf`](tvcache-final-poster-team39.pdf) |
-| **Design & Log Schema** | [`docs/design_writeup.md`](docs/design_writeup.md) |
+| **Design & Log Schema** | [`docs/design_writeup.md`](https://github.com/gcgarychen25/sysml-parallel-tvcache-starter/blob/main/docs/design_writeup.md) |
 
 **Terms:** DeepSWE / TMax / OSWorld / Terminal-Bench = benchmarks · Pi / CUA / Terminus-2 / MLX-GRPO = harnesses · Harbor = container/VM orchestrator · Exp A/B/C = `none` / `sequential` / `parallel` (Design A).
 
@@ -26,7 +26,7 @@ Cache tool results by stateful trajectory prefix across concurrent rollouts, the
 
 ### Table 1 — Workload Characterization & Calls-per-Turn CDF (Exp A, Natural Emission)
 
-![Natural parallel-turn fraction](docs/figures/fig_parallel_turn_fraction.png)
+![Natural parallel-turn fraction](https://raw.githubusercontent.com/gcgarychen25/sysml-parallel-tvcache-starter/main/docs/figures/fig_parallel_turn_fraction.png)
 
 Matched Exp A natural emission (`Qwen/Qwen3.8-27B` · Harbor + Pi · 256K context · `xhigh` · no prompt forcing):
 
@@ -42,9 +42,9 @@ Matched Exp A natural emission (`Qwen/Qwen3.8-27B` · Harbor + Pi · 256K contex
 
 ### Table 2 — Main Cache Comparison Across Benchmarks (Poster Table 1)
 
-![TMax-8 hit rates and wait saved](docs/figures/fig_tmax_hit_rates.png)
+![TMax-8 hit rates and wait saved](https://raw.githubusercontent.com/gcgarychen25/sysml-parallel-tvcache-starter/main/docs/figures/fig_tmax_hit_rates.png)
 
-![OSWorld hit rate and tool-wait saved](docs/figures/fig_osworld_hit_saved.png)
+![OSWorld hit rate and tool-wait saved](https://raw.githubusercontent.com/gcgarychen25/sysml-parallel-tvcache-starter/main/docs/figures/fig_osworld_hit_saved.png)
 
 | Benchmark | Method | Call hit | Turn hit | Wait ↓ | pass@1 | pass@5 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -62,16 +62,16 @@ Matched Exp A natural emission (`Qwen/Qwen3.8-27B` · Harbor + Pi · 256K contex
 | | Parallel (ours) | **46.4%** | **46.4%** | **29.3%** | 8.0% | 9.1% |
 
 - Turn hit = turns with ≥1 cached/coalesced call; Wait ↓ = estimated tool-wait reduction vs. no-cache counterfactual.
-- † Poster Table 1 reports the final post-warmup TMax evaluation (`pass@1 = pass@5 = 8/8` across all arms). The archived pre-warmup TMax-8 traces in [`artifacts/tmax8-matched-traces-none-seq-desA.zip`](artifacts/README.md) reproduce `9.0%` / `8.7%` (sequential) and `9.5%` / `10.2%` / `+0.5%` (Design A), also at `8/8` pass@1 and pass@5.
+- † Poster Table 1 reports the final post-warmup TMax evaluation (`pass@1 = pass@5 = 8/8` across all arms). The archived pre-warmup TMax-8 traces in [`artifacts/tmax8-matched-traces-none-seq-desA.zip`](https://github.com/gcgarychen25/sysml-parallel-tvcache-starter/tree/main/artifacts) reproduce `9.0%` / `8.7%` (sequential) and `9.5%` / `10.2%` / `+0.5%` (Design A), also at `8/8` pass@1 and pass@5.
 - ‡ OSWorld Design A = `1.6%` durable hits + `12.8%` in-flight joins (`11` stored hits, `90` joined in flight, `602` executed steps; Harbor `session.step` RPC only).
-- § Terminal-Bench baseline no-cache pass rates (`9/10` pass@1, `10/10` pass@5) are from the Qwen3.8-27B Terminus-2 runner ([`scripts/terminal_bench/`](scripts/terminal_bench/README.md)); the 10-epoch cache rows (`830` stored hits = `43.6%`, `54` in-flight joins = `2.8%`, `1021` misses, `7.09 h` saved; `83/1040 = 8.0%` pass@1, `9.1%` pass@5) are from the Apple MLX 4-bit Qwen3-4B GRPO run (`terminal_bench_grpo/mlx/`, raw logs in [`artifacts/mlx-grpo-13x8x10-fix-logs.zip`](artifacts/README.md)).
+- § Terminal-Bench baseline no-cache pass rates (`9/10` pass@1, `10/10` pass@5) are from the Qwen3.8-27B Terminus-2 runner ([`scripts/terminal_bench/`](scripts/terminal_bench/README.md)); the 10-epoch cache rows (`830` stored hits = `43.6%`, `54` in-flight joins = `2.8%`, `1021` misses, `7.09 h` saved; `83/1040 = 8.0%` pass@1, `9.1%` pass@5) are from the Apple MLX 4-bit Qwen3-4B GRPO run (`terminal_bench_grpo/mlx/`, raw logs in [`artifacts/mlx-grpo-13x8x10-fix-logs.zip`](https://github.com/gcgarychen25/sysml-parallel-tvcache-starter/tree/main/artifacts)).
 
 ### Simulated Replay & Reuse Analysis (Poster Figs. 3–5)
 
-![First-turn reuse dominates](docs/figures/fig_reuse_by_turn.png)
+![First-turn reuse dominates](https://raw.githubusercontent.com/gcgarychen25/sysml-parallel-tvcache-starter/main/docs/figures/fig_reuse_by_turn.png)
 
-- **WildClawBench replay (8 slices, 534 attempts, 10.7k calls):** Parallel TVCache achieves **3.7%** pooled call hit rate vs. **3.1%** for sequential TVCache across all slices (up to **8.7%** on DeepSeek harness / Kimi K3.1 Pro, with gains on higher-reuse harnesses driven by in-flight joins). In the single-factor latency ladder (Poster Fig. 5), removing TVCache's global gateway lock lowers simulated tool wait from `8.0×` to `3.9×` relative to no cache (`3.9×` with our keys and in-flight joins). Code: [`parallel_tvcache/replay_sim/`](parallel_tvcache/replay_sim/), [`scripts/replay/`](scripts/replay/), writeup: [`docs/replay_simulator.md`](docs/replay_simulator.md).
-- **Where reuse comes from & safety (DeepSWE traces):** First-turn reuse reaches **12–20%** at *k*=5 and grows linearly with rollout count *k*, dropping to **0%** after turn 3 as trajectories diverge. Keeping stateful mutation history in the cache key prevents **13%** wrong-content hits (51/404 calls) seen under an unsafe history-free cache. Code: [`parallel_tvcache/replay/`](parallel_tvcache/replay/), writeup: [`docs/replay_analysis.md`](docs/replay_analysis.md).
+- **WildClawBench replay (8 slices, 534 attempts, 10.7k calls):** Parallel TVCache achieves **3.7%** pooled call hit rate vs. **3.1%** for sequential TVCache across all slices (up to **8.7%** on DeepSeek harness / Kimi K3.1 Pro, with gains on higher-reuse harnesses driven by in-flight joins). In the single-factor latency ladder (Poster Fig. 5), removing TVCache's global gateway lock lowers simulated tool wait from `8.0×` to `3.9×` relative to no cache (`3.9×` with our keys and in-flight joins). Code: [`parallel_tvcache/replay_sim/`](parallel_tvcache/replay_sim/), [`scripts/replay/`](scripts/replay/), writeup: [`docs/replay_simulator.md`](https://github.com/gcgarychen25/sysml-parallel-tvcache-starter/blob/main/docs/replay_simulator.md).
+- **Where reuse comes from & safety (DeepSWE traces):** First-turn reuse reaches **12–20%** at *k*=5 and grows linearly with rollout count *k*, dropping to **0%** after turn 3 as trajectories diverge. Keeping stateful mutation history in the cache key prevents **13%** wrong-content hits (51/404 calls) seen under an unsafe history-free cache. Code: [`parallel_tvcache/replay/`](parallel_tvcache/replay/), writeup: [`docs/replay_analysis.md`](https://github.com/gcgarychen25/sysml-parallel-tvcache-starter/blob/main/docs/replay_analysis.md).
 
 ---
 
@@ -83,7 +83,7 @@ Agent Rollouts ×k (Pi / CUA / GRPO) ──tool batch──▶ Host Tool Gateway
                 └── Chat Completions ──▶ Model Gateway ──SSH──▶ NERSC vLLM (or local MLX)
 ```
 
-- **Design comparison & raw log schema:** [`docs/design_writeup.md`](docs/design_writeup.md)
+- **Design comparison & raw log schema:** [`docs/design_writeup.md`](https://github.com/gcgarychen25/sysml-parallel-tvcache-starter/blob/main/docs/design_writeup.md)
 - **Live cache gateway & Design A coalescing:** [`parallel_tvcache/cache/tool_gateway.py`](parallel_tvcache/cache/tool_gateway.py), [`parallel_tvcache/cache/inflight.py`](parallel_tvcache/cache/inflight.py), [`parallel_tvcache/cache/prototype.py`](parallel_tvcache/cache/prototype.py)
 - **OSWorld CUA `session.step` cache:** [`parallel_tvcache/cua/tvcache_session.py`](parallel_tvcache/cua/tvcache_session.py), [`scripts/osworld_tvcache/`](scripts/osworld_tvcache/README.md)
 - **Terminal-Bench GRPO trainer (GPU veRL + local Apple MLX):** [`terminal_bench_grpo/`](terminal_bench_grpo/), `scripts/gpu/run_tb_grpo_nersc.sbatch`, `scripts/mlx/run_tb_grpo.sh`
@@ -96,8 +96,6 @@ Agent Rollouts ×k (Pi / CUA / GRPO) ──tool batch──▶ Host Tool Gateway
 ```text
 README.md                        Grader entrypoint (this file)
 tvcache-final-poster-team39.pdf  Final project poster (Team 39)
-docs/                            Design writeup, replay simulator & analysis reports, README figures
-artifacts/                Curated trace & log zips (Exp A A0–A2, TMax-8 none/seq/DesA, TMax k=10, MLX-GRPO 10-ep)
 parallel_tvcache/
   cache/                  Host tool gateway, Design A InflightCoordinator, prototype, metrics, Harbor sandbox
   cua/                    OSWorld CUA CachingHarborSession (none / sequential / designA)
@@ -117,9 +115,10 @@ scripts/
   osworld_tvcache/        OSWorld Impress Harbor+CUA runners & NERSC S-LoRA serving scripts
   terminal_bench/         Terminal-Bench Terminus-2 Perlmutter runner & completion adapter
 configs/                  Task lists, model .env.example templates, model-gateway Dockerfile
-variants/                 DeepSWE setup-in-instruction & TMax-easy Harbor task definitions
 tests/                    Unit & integration tests across cache, replay, and GRPO modules
 ```
+
+> **Note on Gradescope zip vs. GitHub:** The Gradescope submission zip includes all code, tests, configs, `README.md`, and the final poster PDF; extended reports (`docs/`), raw trace packs (`artifacts/`), generated Harbor task folders (`variants/`), and vendored third-party runtimes (`vendor/`) are hosted on [GitHub `main`](https://github.com/gcgarychen25/sysml-parallel-tvcache-starter).
 
 ---
 
@@ -179,7 +178,7 @@ screen -dmS desA bash scripts/run_experiment.sh parallel
 
 ## Replay simulator (offline Exp B/C, ablations, latency regime, larger model)
 
-Replay cache-OFF logs through every cache design offline, as a paired Table 2 with no new NERSC wave. Validated against live Exp B/C (hit counts within the simulated 90% range) and calibrated on their gateway timings (`--profile tmax8-mac`). Full guide and results: [`docs/replay_simulator.md`](docs/replay_simulator.md).
+Replay cache-OFF logs through every cache design offline, as a paired Table 2 with no new NERSC wave. Validated against live Exp B/C (hit counts within the simulated 90% range) and calibrated on their gateway timings (`--profile tmax8-mac`). Full guide and results: [`docs/replay_simulator.md`](https://github.com/gcgarychen25/sysml-parallel-tvcache-starter/blob/main/docs/replay_simulator.md).
 
 ```bash
 unzip -o artifacts/tmax8-matched-traces-none-seq-desA.zip -d .
@@ -196,6 +195,6 @@ python scripts/replay/latency_regime.py --profile tmax8-mac --workload TMax-8=re
 ## References
 
 - Final poster: [`tvcache-final-poster-team39.pdf`](tvcache-final-poster-team39.pdf)
-- Docs index: [`docs/README.md`](docs/README.md) · Artifacts index: [`artifacts/README.md`](artifacts/README.md) · Configs index: [`configs/README.md`](configs/README.md)
+- Configs index: [`configs/README.md`](configs/README.md) · Extended docs & archived trace zips (GitHub): [`docs/`](https://github.com/gcgarychen25/sysml-parallel-tvcache-starter/tree/main/docs) · [`artifacts/`](https://github.com/gcgarychen25/sysml-parallel-tvcache-starter/tree/main/artifacts)
 - TVCache upstream: https://github.com/abhivijay96/tvcache-rust · https://github.com/abhivijay96/tvclient
 - Benchmarks & harnesses: https://github.com/harbor-framework/harbor · https://github.com/earendil-works/pi · https://github.com/datacurve-ai/deep-swe
