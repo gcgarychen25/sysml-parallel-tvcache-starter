@@ -14,12 +14,17 @@ Cost profile = tmax8-mac (per-call overhead and snapshot costs fitted to the liv
   E3 cost vs benefit    tool wait added by the cache path (same path, reuse off) vs changed by hits — pooled
   E4 latency sweep      tool latencies x1..x100: where each design breaks even — pooled, band = range over slices
   E5 hits → time        per-call hit → call time reused → full-turn hit → tool wait saved (free path)
+  Fair-comparison variants (main + noreuse runs only, no sweep):
+    tvcache_nolock       TVCache keys/storage, but no gateway lock (same executor as ours)
+    parallel_nocoalesce  ours without in-flight joins (stored hits only)
+  For every "main" run, per-task counts are saved so poster_final.py can draw task-level bootstrap CIs.
 Figures p1..p5 (.pdf + .png) sized for a poster; every number in poster_numbers.md.
 """
 
 from __future__ import annotations
 
 import argparse
+import collections
 import concurrent.futures as cf
 import json
 import math
@@ -49,8 +54,28 @@ SYS = {  # preset → (legend name, color)
     "tvcache_seq": ("TVCache", "#f47230"),
     "parallel": ("Parallel TVCache (ours)", "#257de0"),
     "parallel_bashro": ("Ours + read-only bash", "#0f4a96"),
+    "tvcache_nolock": ("TVCache, no gateway lock", "#f9a57c"),
+    "parallel_nocoalesce": ("Ours, no in-flight joins", "#7fb2ee"),
 }
-LIGHT = {"tvcache_seq": "#fbc3a4", "parallel": "#9dc8f7", "parallel_bashro": "#84b9f3"}
+LIGHT = {"tvcache_seq": "#fbc3a4", "parallel": "#9dc8f7", "parallel_bashro": "#84b9f3",
+         "tvcache_nolock": "#fcd2bc", "parallel_nocoalesce": "#c3dcf8"}
+# Fair-comparison variants: (base preset, overrides). Each changes one thing, so the gap between
+# TVCache and ours can be split into: gateway lock | keys + storage | in-flight joins.
+VARIANTS = {
+    "tvcache_nolock": ("tvcache_seq", {"locks": "none"}),
+    "parallel_nocoalesce": ("parallel", {"coalesce": "none"}),
+}
+FAIR = ("tvcache_nolock", "parallel_nocoalesce")
+STORED, INFLIGHT = ("hit", "turn_hit"), ("inflight", "turn_inflight")
+# per-task row: calls, stored-hit calls, in-flight calls, tool turns, full-hit turns,
+#               full-hit turns without any in-flight join, tool wait (s), tool wait without cache (s)
+PER_TASK_FIELDS = ["calls", "stored", "inflight", "tool_turns", "full_turns", "full_turns_stored", "wait_s",
+                   "wait_none_s"]
+
+
+def cfg_for(preset: str):
+    base, over = VARIANTS.get(preset, (preset, {}))
+    return PRESETS[base].with_(name=preset, **over)
 SLICE_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600"]
 FREE = {"exec_overhead_s": 0.0, "fork_cost_s": 0.0, "restore_cost_s": 0.0, "lookup_s": 0.0, "insert_s": 0.0}
 KEEP = ("per_call_hit_rate", "per_turn_hit_rate", "per_turn_full_hit_rate", "time_weighted_hit_rate", "tool_wait_s",
@@ -118,19 +143,59 @@ def load_all(dirs: list[Path]) -> dict:
     return meta
 
 
+def per_task(res) -> dict[str, list[float]]:
+    """Counts per task (see PER_TASK_FIELDS), for task-level bootstrap CIs in poster_final.py."""
+    agg: dict[str, list[float]] = collections.defaultdict(lambda: [0.0] * len(PER_TASK_FIELDS))
+    for c in res.calls:
+        a = agg[c["task"]]
+        a[0] += 1
+        a[1] += c["outcome"] in STORED
+        a[2] += c["outcome"] in INFLIGHT
+    for t in res.turns:
+        if t["n_calls"] <= 0:
+            continue
+        a = agg[t["task"]]
+        oc = t.get("outcomes") or {}
+        a[3] += 1
+        a[4] += bool(t["full_reuse"])
+        a[5] += bool(t["full_reuse"]) and not any(oc.get(k) for k in INFLIGHT)
+        a[6] += t["wait"]
+        a[7] += t["wait_none"]
+    return dict(agg)
+
+
 def _work(job: tuple) -> tuple:
     ds, kind, preset, seed, scale, over = job
     calls, sessions = DATA[ds]
-    cfg = PRESETS[preset].with_(seed=seed, **over)
+    cfg = cfg_for(preset).with_(seed=seed, **over)
     if kind == "noreuse":
         cfg = cfg.with_(no_reuse=True)
     if kind == "sweep":
         cfg = cfg.with_(latency_scale=float(scale))
         sessions = [dict(s, tool_wait_s=(s.get("tool_wait_s") or 0.0) * scale) for s in sessions]
-    sm = summarize(simulate(calls, cfg), sessions)
+    res = simulate(calls, cfg)
+    sm = summarize(res, sessions)
     out = {k: sm.get(k) for k in KEEP}
     out["multi_call_hit_rate"] = (sm.get("multi_call") or {}).get("per_call_hit_rate")
+    oc, n = sm.get("outcomes") or {}, sm.get("calls") or 0
+    out["stored_hit_rate"] = sum(oc.get(k, 0) for k in STORED) / n if n else None
+    out["inflight_hit_rate"] = sum(oc.get(k, 0) for k in INFLIGHT) / n if n else None
+    if kind == "main":
+        out["per_task"] = per_task(res)
     return job[:5], out
+
+
+def _mean(lst: list[dict]) -> dict:
+    """Average one configuration over arrival seeds (per_task: element-wise per task)."""
+    out = {}
+    for m in lst[0]:
+        if m == "per_task":
+            out[m] = {t: [sum(x[m][t][i] for x in lst) / len(lst) for i in range(len(row))]
+                      for t, row in lst[0][m].items()}
+            continue
+        vals = [x[m] for x in lst if x.get(m) is not None]
+        out[m] = sum(vals) / len(vals) if vals else None
+    return out
 
 
 def run(dirs: list[Path], systems: list[str], profile: dict, seeds: int, scales: list[float], jobs: int) -> dict:
@@ -138,12 +203,14 @@ def run(dirs: list[Path], systems: list[str], profile: dict, seeds: int, scales:
     todo = []
     for ds in DATA:
         for p in systems:
-            for s in range(seeds if PRESETS[p].cache and PRESETS[p].arrival == "random" else 1):
+            cfg = cfg_for(p)
+            for s in range(seeds if cfg.cache and cfg.arrival == "random" else 1):
                 todo.append((ds, "main", p, s, 1.0, profile))
                 todo.append((ds, "ideal", p, s, 1.0, FREE))
-                if PRESETS[p].cache:
+                if cfg.cache:
                     todo.append((ds, "noreuse", p, s, 1.0, profile))
-                todo += [(ds, "sweep", p, s, k, profile) for k in scales]
+                if p not in VARIANTS:  # the latency sweep is only drawn for the headline systems
+                    todo += [(ds, "sweep", p, s, k, profile) for k in scales]
     todo.sort(key=lambda j: j[0] != ALL)  # the big pooled jobs first, so workers finish together
     print(f"{len(todo)} simulations on {jobs} worker(s) …", file=sys.stderr, flush=True)
     t0, res = time.time(), {}
@@ -162,9 +229,7 @@ def run(dirs: list[Path], systems: list[str], profile: dict, seeds: int, scales:
         for kind in agg[ds]:
             for p in agg[ds][kind]:
                 for k, lst in agg[ds][kind][p].items():
-                    agg[ds][kind][p][k] = {m: (sum(x[m] for x in lst if x[m] is not None) /
-                                               max(1, sum(1 for x in lst if x[m] is not None)))
-                                           if any(x[m] is not None for x in lst) else None for m in lst[0]}
+                    agg[ds][kind][p][k] = _mean(lst)
     slices = [d.name for d in dirs]
     return {"meta": meta, "slices": slices, "systems": systems, "scales": scales, "seeds": seeds,
             "profile": profile, "results": agg}
@@ -357,7 +422,8 @@ def _break_even(xs, ys):
 
 
 def p4(d, out, fmts):
-    cache_sys, xs = [p for p in d["systems"] if p != "none"], d["scales"]
+    xs = d["scales"]
+    cache_sys = [p for p in d["systems"] if p != "none" and R(d, ALL, "sweep", p, xs[0])]
     fig, ax = plt.subplots(figsize=(5.4, 3.5))
     allv = [1.0]
     ax.axhline(1.0, color=SYS["none"][1], linewidth=1.8)
@@ -470,9 +536,11 @@ def numbers(d) -> str:
         w0 = r.get("tool_wait_none_s")
         cost = (nr["tool_wait_s"] - w0) / w0 if nr and w0 else None
         net = (r["tool_wait_s"] - w0) / w0 if w0 else None
-        be = _break_even(d["scales"], [rel_wait(d, ALL, "sweep", s, k) for k in d["scales"]])
+        swept = bool(R(d, ALL, "sweep", s, d["scales"][0]))
+        be = _break_even(d["scales"], [rel_wait(d, ALL, "sweep", s, k) for k in d["scales"]]) if swept else None
+        be_txt = "— (not swept)" if not swept else ("none ≤ ×%g" % d["scales"][-1] if be is None else f"×{be:.1f}")
         L.append(f"| {SYS[s][0]} | {p(r.get('multi_call_hit_rate'))} | {p(cost)} | {p(net)} | "
-                 f"{p(None if cost is None or net is None else net - cost)} | {'none ≤ ×%g' % d['scales'][-1] if be is None else f'×{be:.1f}'} |")
+                 f"{p(None if cost is None or net is None else net - cost)} | {be_txt} |")
     L += ["", "Tool wait = per turn, the slowest call (parallel calls overlap), summed. Path cost = same cache path with "
           "reuse switched off, minus no cache. Break-even = tool-latency multiplier at which tool wait ≤ no cache.",
           "Hit rates are exact for the replayed trajectories. Times use per-class latencies borrowed from TMax-8 and the "
@@ -487,6 +555,8 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=Path("results/replay/poster"))
     ap.add_argument("--profile", default="tmax8-mac", choices=sorted(PROFILES))
     ap.add_argument("--with-bashro", action="store_true", help="also show 'ours + read-only bash'")
+    ap.add_argument("--no-fair", action="store_true",
+                    help="skip the fair-comparison variants (TVCache without lock, ours without in-flight joins)")
     ap.add_argument("--seeds", type=int, default=5, help="arrival orders averaged for TVCache (random arrival)")
     ap.add_argument("--scales", default="1,3,10,30,100")
     ap.add_argument("--jobs", type=int, default=min(16, os.cpu_count() or 1))
@@ -505,7 +575,8 @@ def main() -> int:
         if not dirs:
             raise SystemExit("no slice dirs with calls.jsonl — pass e.g. results/replay/wildclaw-*/")
         print(f"{len(dirs)} slices:", file=sys.stderr)
-        systems = ["none", "tvcache_seq", "parallel"] + (["parallel_bashro"] if a.with_bashro else [])
+        systems = ["none", "tvcache_seq", "parallel"] + ([] if a.no_fair else list(FAIR)) + \
+                  (["parallel_bashro"] if a.with_bashro else [])
         d = run(dirs, systems, dict(PROFILES[a.profile]), a.seeds, [float(x) for x in a.scales.split(",")], a.jobs)
         d["profile_name"] = a.profile
         dpath.write_text(json.dumps(d, indent=1) + "\n")
